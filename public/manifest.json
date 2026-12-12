@@ -1,6 +1,6 @@
 {
   "name": "Tome Tracker",
-  "short_name": "Library",
+  "short_name": "Tome Tracker",
   "description": "Scan and manage your personal book library",
   "start_url": "/library",
   "display": "standalone",
