@@ -154,3 +154,67 @@ h2 { letter-spacing: -.025em; }
 .alphabet-rail { scrollbar-width: none; }
 .alphabet-rail::-webkit-scrollbar { display: none; }
 @media (max-width: 639px) { .indexed-page { padding-inline-end: 3.75rem; } .alphabet-rail { width: 2rem; } .alphabet-rail button { min-height: 1.375rem; line-height: 1.375rem; } }
+
+/* A modest public introduction, using the same paper-and-ink palette. */
+.landing-hero { display: grid; grid-template-columns: 1.15fr 1fr; align-items: center; gap: 3rem; padding: 4rem 0 4.5rem; }
+.landing-hero h1 { font-size: clamp(2.6rem, 4.6vw, 3.7rem); font-weight: 500; line-height: 1.16; letter-spacing: -.05em; margin: 1.15rem 0 1.4rem; }
+.landing-hero h1 > span { color: var(--muted); }
+.landing-intro { max-width: 31rem; font-size: 1rem; color: var(--muted); line-height: 1.85; }
+.landing-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 1.2rem 1.5rem; margin-top: 1.8rem; }
+.landing-primary { display: inline-flex; gap: .85rem; align-items: center; justify-content: center; padding: .9rem 1.2rem; border-radius: .8rem; background: #315d49; color: #fffdf8; font-size: .85rem; font-weight: 500; transition: background 150ms; white-space: nowrap; }
+.landing-primary:hover { background: #284e3c; }
+.landing-signin { font-size: .75rem; color: var(--muted); line-height: 1.8; }
+.landing-signin span { color: var(--foreground); text-decoration: underline; text-underline-offset: 4px; }
+.landing-account-note { font-size: .7rem; color: var(--muted); margin-top: 1.2rem; line-height: 1.7; }
+.landing-illustration { position: relative; padding: 2.5rem 0 5rem; min-width: 0; }
+.landing-books { position: relative; height: 21rem; display: flex; align-items: end; justify-content: center; padding: 0 1rem; }
+.landing-books::after { content: ''; position: absolute; bottom: -1rem; width: 95%; height: 1rem; border-top: 2px solid var(--line); border-bottom: 1px solid var(--line); }
+.landing-book { position: relative; display: flex; flex-direction: column; align-items: center; text-align: center; flex-shrink: 0; width: 36%; max-width: 10.5rem; height: 17rem; padding: 1.6rem .65rem; border-radius: 2px 6px 6px 2px; box-shadow: 6px 8px 15px #15291f1a, inset 5px 0 3px #0000000c, inset 7px 0 1px #ffffff10; font-family: var(--font-editorial), Georgia, serif; }
+.landing-book-ochre { background: #c3a26c; color: #352c1e; transform: rotate(-9deg) translate(1.2rem, -.4rem); }
+.landing-book-forest { z-index: 1; background: #315443; color: #f2e8cb; height: 19rem; transform: translateY(-.5rem); }
+.landing-book-clay { background: #ac7060; color: #fff0df; transform: rotate(8deg) translate(-.6rem, -.2rem); }
+.landing-book-author { font-family: var(--font-body), sans-serif; text-transform: uppercase; letter-spacing: .14em; font-size: .52rem; }
+.landing-book-title { font-size: clamp(1.2rem, 2vw, 1.7rem); line-height: 1.3; margin-top: 1.8rem; letter-spacing: -.04em; }
+.landing-book-forest .landing-book-title { font-size: clamp(1.1rem, 1.8vw, 1.6rem); }
+.landing-book-rule { width: 2rem; height: 1px; background: currentColor; opacity: .55; margin: 1.5rem auto; }
+.landing-book-ornament { font-size: 3rem; margin-top: 1rem; opacity: .65; }
+.landing-book-foot { font-size: .65rem; margin-top: auto; font-style: italic; }
+.landing-note { position: absolute; z-index: 2; right: 0; bottom: 6.5rem; width: 15rem; padding: 1rem 1.2rem; border: 1px solid var(--line); border-radius: .5rem; background: var(--surface); box-shadow: 0 8px 25px #15291f0a; transform: rotate(-3deg); }
+.landing-note-label { display: flex; align-items: center; gap: .45rem; color: var(--accent); font-size: .58rem; text-transform: uppercase; letter-spacing: .12em; }
+.landing-note p { font-family: var(--font-editorial), Georgia, serif; font-size: 1.05rem; margin: .65rem 0 .25rem; }
+.landing-note > span:last-child { color: var(--muted); font-size: .7rem; }
+.landing-illustration figcaption { text-align: center; margin-top: 3rem; font-size: .65rem; color: var(--muted); }
+.landing-features { border-top: 1px solid var(--line); padding: 3.5rem 0 4rem; }
+.landing-section-heading h2, .landing-start h2 { font-size: clamp(1.8rem, 3vw, 2.5rem); font-weight: 500; line-height: 1.25; margin: .8rem 0; }
+.landing-section-heading > p:last-child, .landing-start p:last-child { color: var(--muted); font-size: .85rem; line-height: 1.8; }
+.landing-feature-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2.5rem 3rem; margin-top: 2.5rem; }
+.landing-feature-icon { color: var(--accent); display: inline-flex; margin-bottom: .85rem; }
+.landing-feature-grid h3 { font-family: var(--font-editorial), Georgia, serif; font-size: 1.15rem; font-weight: 500; letter-spacing: -.025em; line-height: 1.4; }
+.landing-feature-grid p { font-size: .8rem; line-height: 1.85; color: var(--muted); margin-top: .7rem; }
+.landing-start { display: flex; justify-content: space-between; align-items: center; gap: 2rem; border-block: 1px solid var(--line); padding: 2.5rem 0; }
+.landing-footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .6rem; color: var(--muted); font-size: .7rem; padding: 1.5rem 0 0; }
+.landing-footer > span { font-family: var(--font-editorial), Georgia, serif; font-size: .95rem; color: var(--foreground); }
+@media (max-width: 767px) {
+  .landing-hero { grid-template-columns: minmax(0, 1fr); gap: .5rem; padding: 2rem 0 1.5rem; }
+  .landing-hero h1 { font-size: clamp(2.4rem, 7vw, 3rem); }
+  .landing-illustration { width: min(100%, 25rem); margin: 0 auto; padding-top: 1.5rem; }
+  .landing-book-title { font-size: 1.6rem; }
+  .landing-book-forest .landing-book-title { font-size: 1.3rem; }
+  .landing-feature-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2rem; }
+  .landing-features { padding: 2rem 0; }
+  .landing-start { flex-direction: column; align-items: start; }
+}
+@media (max-width: 479px) {
+  .landing-feature-grid { grid-template-columns: minmax(0, 1fr); gap: 1.8rem; }
+  .landing-feature-grid article { display: grid; grid-template-columns: 1.5rem minmax(0, 1fr); gap: 0 1rem; }
+  .landing-feature-icon { grid-row: span 2; margin-top: .2rem; }
+  .landing-book { height: 15rem; }
+  .landing-book-forest { height: 17rem; }
+  .landing-books { height: 19rem; }
+  .landing-book-title { font-size: 1.4rem; }
+  .landing-note { width: 13.5rem; }
+  .landing-book-author { font-size: .48rem; letter-spacing: .1em; }
+}
+
+.signup-link { white-space: nowrap; }
+@media (max-width: 479px) { .landing-book-forest .landing-book-title { font-size: 1rem; } .signup-link { padding-inline: .75rem; } }

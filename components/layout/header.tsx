@@ -7,7 +7,7 @@ export function Header({ user }: { user: { email: string; role: string } | null 
   const pathname = usePathname();
   const links = [['/library', 'Library'], ['/series', 'Series'], ['/wishlist', 'Wishlist'], ['/activity', 'Activity'], ['/scan', 'Scan'], ['/settings', 'Settings']];
   return <header className="app-header sticky top-0 z-50">
-    <div className="max-w-7xl mx-auto px-5 sm:px-8 flex items-center justify-between gap-6 h-[var(--app-header-height)]">
+    <div className="max-w-7xl mx-auto px-5 sm:px-8 flex items-center justify-between gap-3 lg:gap-6 h-[var(--app-header-height)]">
       <Link href={user ? '/library' : '/'} className="app-brand flex items-center gap-3 shrink-0" aria-label="Tome Tracker home">
         <span className="brand-mark"><Icon name="series" width="23" height="23" /></span>
         <span>Tome Tracker<span className="brand-subtitle">A home for your books</span></span>
