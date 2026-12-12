@@ -75,8 +75,8 @@ export default function SettingsPage() {
   };
 
   return (
-    <div className="max-w-2xl mx-auto px-4 py-6">
-      <h1 className="text-2xl font-bold mb-6">Settings</h1>
+    <div className="max-w-3xl mx-auto px-5 sm:px-8 py-6">
+      <header className="page-heading settings-heading"><p className="page-kicker">Make yourself at home</p><h1>Settings</h1><p className="page-subtitle">Your preferences, your data, your way of reading.</p></header>
       {error && !showDeleteConfirm && <p role="alert" className="mb-4 text-red-600">{error}</p>}
       {message && <p role="status" className="mb-4 text-green-700 dark:text-green-300">{message}</p>}
 

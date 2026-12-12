@@ -82,9 +82,9 @@ export default function SeriesPage() {
     setEdit({ title: entry.work.title, author: entry.work.authorName, year: entry.work.publicationYear?.toString() ?? '', position: entry.position?.toString() ?? '', type: entry.entryType, confirmed: entry.isConfirmed })
   }
 
-  return <div className="max-w-7xl mx-auto px-4 py-8">
-    <div className="flex flex-wrap justify-between items-start gap-4 mb-6">
-      <div><p className="text-sm text-blue-600 font-medium">TOME TRACKER / SERIES</p><h1 className="text-3xl font-bold mt-1">The whole story</h1><p className="text-gray-600 dark:text-gray-400 mt-2">Your shelves, your reading progress, and the books still to find.</p></div>
+  return <div className="indexed-page max-w-6xl mx-auto px-5 sm:px-8 py-6">
+    <div className="page-heading flex flex-wrap justify-between items-end gap-4 mb-6">
+      <div><p className="page-kicker">Every book, every chapter</p><h1 className="text-3xl font-bold mt-1">The whole story</h1><p className="page-subtitle">Your shelves, your reading progress, and the books still to find.</p></div>
       <Link href="/series/merge" className="text-sm text-blue-600 underline self-center">Merge duplicate series</Link>
       <Button variant="secondary" onClick={() => setShowImport(v => !v)}>Import collection</Button>
     </div>

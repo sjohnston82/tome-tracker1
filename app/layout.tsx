@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Inter } from "next/font/google";
+import { Inter, Lora } from "next/font/google";
 import { Header } from "@/components/layout/header";
 import { MobileNav } from "@/components/layout/mobile-nav";
 import { OfflineBanner } from "@/components/offline/offline-banner";
@@ -10,7 +10,8 @@ import { CacheOwnerProvider } from '@/lib/offline/owner';
 import { PreferencesProvider } from "@/lib/preferences";
 import "./globals.css";
 
-const inter = Inter({ subsets: ["latin"] });
+const inter = Inter({ subsets: ["latin"], variable: '--font-body', display: 'swap' });
+const lora = Lora({ subsets: ['latin'], variable: '--font-editorial', display: 'swap' });
 
 export const metadata: Metadata = {
   title: "Tome Tracker",
@@ -26,7 +27,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#3b82f6",
+  themeColor: [{ media: '(prefers-color-scheme: light)', color: '#f6f3ec' }, { media: '(prefers-color-scheme: dark)', color: '#171e1a' }],
   viewportFit: "cover",
 };
 
@@ -46,12 +47,12 @@ export default async function RootLayout({
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="default" />
       </head>
-      <body className={inter.className}>
+      <body className={`${inter.variable} ${lora.variable}`}>
         <ThemeProvider><CacheOwnerProvider userId={session?.userId ?? null}>
         <PreferencesProvider>
         <OfflineBanner />
         <Header user={user} />
-        <main className="min-h-screen pt-4 pb-20 sm:pb-8">{children}</main>
+        <main className={`app-main min-h-screen ${user ? 'pb-28 lg:pb-12' : 'pb-12'}`}>{children}</main>
         {user && <MobileNav />}
         </PreferencesProvider></CacheOwnerProvider></ThemeProvider>
       </body>

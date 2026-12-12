@@ -9,6 +9,7 @@ import { AlphabeticalAuthors } from "@/components/library/alphabetical-authors";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { OnboardingModal } from "@/components/onboarding/onboarding-modal";
+import { Icon } from '@/components/ui/icon';
 import { CurrentlyReading } from '@/components/library/currently-reading';
 
 import { usePreferences } from "@/lib/preferences";
@@ -45,35 +46,35 @@ export default function LibraryPage() {
     <>
       <OnboardingModal />
       <CoverEnrichment authors={authors} onUpdated={sync} enabled={ready && preferences.autoCovers} />
-      <div className="max-w-4xl mx-auto px-4 py-6">
-      <div className="flex justify-between items-center mb-6">
+      <div className="indexed-page max-w-6xl mx-auto px-5 sm:px-8 py-6">
+      <div className="collection-heading page-heading flex flex-wrap justify-between items-end gap-6">
         <div>
-          <h1 className="text-2xl font-bold">My Library</h1>
+          <p className="page-kicker">Your personal collection</p><h1>My Library</h1>
           {stats && (
-            <p className="text-gray-600">
+            <p className="page-subtitle">
               {stats.bookCount} books by {stats.authorCount} authors
             </p>
           )}
         </div>
         <div className="flex gap-2">
           <Button onClick={() => router.push("/scan")} size="sm">
-            📷 Scan
+            <Icon name="scan" width="16" height="16" /> Scan
           </Button>
           <Button
             onClick={() => router.push("/library/add")}
             variant="secondary"
             size="sm"
           >
-            ✏️ Add
+            <Icon name="plus" width="16" height="16" /> Add
           </Button>
         </div>
       </div>
-      <section aria-label="Reading progress" className="border rounded-xl p-4 mb-5 bg-white dark:bg-gray-900">
+      <section aria-label="Reading progress" className="reading-overview mb-6">
         <div className="flex flex-wrap justify-between gap-2 text-sm mb-3"><strong>{reading.READ} of {stats?.bookCount ?? 0} books read</strong><span>{reading.READING} currently reading · {reading.UNREAD} unread · {reading.UNKNOWN} unknown</span></div>
         <progress aria-label="Owned books read" value={reading.READ} max={stats?.bookCount || 1} className="w-full h-2 accent-blue-600" />
-        <Link href="/library/review" className="text-sm text-blue-600 mt-2 mr-5 inline-block hover:underline">Review metadata →</Link>
-        <Link href="/activity" className="text-sm text-blue-600 mt-2 mr-5 inline-block hover:underline">View reading activity →</Link>
-        <button onClick={() => router.push('/series')} className="text-sm text-blue-600 mt-2 hover:underline">Explore series and missing books →</button>
+        <div className="reading-overview-links"><Link href="/library/review" aria-label="Review metadata" className="text-sm text-blue-600 mt-2 mr-5 inline-block hover:underline">Metadata ↗</Link>
+        <Link href="/activity" aria-label="View reading activity" className="text-sm text-blue-600 mt-2 mr-5 inline-block hover:underline">Activity ↗</Link>
+        <button aria-label="Explore series and missing books" onClick={() => router.push('/series')} className="text-sm text-blue-600 mt-2 hover:underline">Series ↗</button></div>
       </section>
       {preferences.showCurrentlyReading && <CurrentlyReading authors={authors} onChanged={sync} />}
       {isFromCache && (
@@ -84,12 +85,13 @@ export default function LibraryPage() {
       )}
       <Input
         type="search"
-        placeholder="Search..."
+        aria-label="Search your library"
+        placeholder="Find a book or author…"
         value={search}
         onChange={(event) => setSearch(event.target.value)}
         className="mb-4"
       />
-      <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
+      <div className="library-toolbar flex flex-wrap items-center justify-between gap-4">
       <div role="group" aria-label="Library view" className="inline-flex p-1 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900">
         {([{ value: 'list', label: 'Author list' }, { value: 'shelves', label: 'Book shelves' }] as const).map(view => <button key={view.value} type="button" disabled={!ready} aria-pressed={preferences.libraryView === view.value} onClick={() => update({ libraryView: view.value })} className={`px-3 py-2 text-sm rounded-md font-medium focus-visible:outline-2 focus-visible:outline-blue-500 disabled:opacity-50 ${preferences.libraryView === view.value ? 'bg-blue-600 text-white' : 'text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-800'}`}>{view.label}</button>)}
       </div>

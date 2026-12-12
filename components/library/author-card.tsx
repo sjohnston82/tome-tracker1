@@ -3,6 +3,7 @@
 import { useId, useState } from "react";
 import Link from "next/link";
 import { sortAuthorBooks } from '@/lib/books/book-order';
+import { Icon } from '@/components/ui/icon';
 import { cn } from "@/lib/utils";
 import { BookCover } from '@/components/library/book-cover';
 
@@ -18,12 +19,12 @@ export function AuthorCard({
   const panelId = useId();
 
   return (
-    <div className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700">
+    <div className="author-card">
       <button
         onClick={() => { setOpened(true); setExpanded(!expanded); }}
         aria-expanded={expanded}
         aria-controls={panelId}
-        className="w-full px-4 py-3 flex items-center justify-between hover:bg-gray-50 dark:hover:bg-gray-700/50"
+        className="w-full px-5 py-4 flex items-center justify-between hover:bg-gray-50 dark:hover:bg-gray-700/50"
       >
         <div className="flex items-center gap-3">
           <div className="text-left">
@@ -34,7 +35,7 @@ export function AuthorCard({
         <span
           className={cn("transition-transform text-gray-400", expanded && "rotate-180")}
         >
-          ▼
+          <Icon name="chevron" width="18" height="18" />
         </span>
       </button>
       {opened && (

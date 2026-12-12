@@ -4,8 +4,8 @@
   "description": "Scan and manage your personal book library",
   "start_url": "/library",
   "display": "standalone",
-  "background_color": "#ffffff",
-  "theme_color": "#3b82f6",
+  "background_color": "#f6f3ec",
+  "theme_color": "#f6f3ec",
   "orientation": "portrait",
   "icons": [
     {

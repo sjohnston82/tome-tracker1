@@ -44,5 +44,5 @@ export function CoverEnrichment({ authors, onUpdated, enabled = true }: { enable
     })()
     return () => { stopped = true; controller.abort(); attempted.current.delete(`${signature}:${retry}`) }
   }, [signature, retry, enabled]) // missing is sampled only at the start of each collection pass
-  return <div className="max-w-4xl mx-auto px-4 pt-3 text-sm text-gray-600 dark:text-gray-400"><p role="status">{message}</p>{missing && <button disabled={running} className="text-blue-600 underline disabled:opacity-50" onClick={() => { setMessage('Finding missing covers…'); setRetry(v => v + 1) }}>{running ? 'Cover search in progress…' : 'Retry missing covers'}</button>}</div>
+  return <div className="max-w-6xl mx-auto px-5 sm:px-8 pt-3 text-sm text-gray-600 dark:text-gray-400"><p role="status">{message}</p>{missing && <button disabled={running} className="text-blue-600 underline disabled:opacity-50" onClick={() => { setMessage('Finding missing covers…'); setRetry(v => v + 1) }}>{running ? 'Cover search in progress…' : 'Retry missing covers'}</button>}</div>
 }

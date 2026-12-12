@@ -26,7 +26,7 @@ describe('library view switching', () => {
   it('keeps author filtering and alphabet availability in shelf view and isolates the saved view by account', async () => {
     localStorage.setItem('tome-preferences:owner', JSON.stringify({ libraryView: 'shelves' }));
     const { rerender } = render(view()); await screen.findByRole('list', { name: 'Books under P' });
-    fireEvent.change(screen.getByPlaceholderText('Search...'), { target: { value: 'Pratchett' } });
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Search your library' }), { target: { value: 'Pratchett' } });
     expect(screen.queryByRole('list', { name: 'Books under C' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Jump to C' }).hasAttribute('disabled')).toBe(true);
     rerender(view('other')); await waitFor(() => expect(screen.getByRole('button', { name: 'Author list' }).getAttribute('aria-pressed')).toBe('true'));

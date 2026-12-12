@@ -1,40 +1,16 @@
 "use client";
-
-import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { cn } from "@/lib/utils";
-
-const navItems = [
-  { href: "/library", label: "Library", icon: "📚" },
-  { href: "/series", label: "Series", icon: "📖" },
-  { href: "/wishlist", label: "Wishlist", icon: "🔖" },
-  { href: "/activity", label: "Activity", icon: "📊" },
-  { href: "/scan", label: "Scan", icon: "📷" },
-  { href: "/settings", label: "Settings", icon: "⚙️" },
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { Icon, type IconName } from '@/components/ui/icon';
+const items: { href: string; label: string; icon: IconName }[] = [
+  { href: '/library', label: 'Library', icon: 'library' },
+  { href: '/series', label: 'Series', icon: 'series' },
+  { href: '/wishlist', label: 'Wishlist', icon: 'wishlist' },
+  { href: '/activity', label: 'Activity', icon: 'activity' },
+  { href: '/scan', label: 'Scan', icon: 'scan' },
+  { href: '/settings', label: 'Settings', icon: 'settings' },
 ];
-
 export function MobileNav() {
   const pathname = usePathname();
-  return (
-    <nav className="fixed bottom-0 left-0 right-0 bg-white dark:bg-gray-900 border-t border-gray-200 dark:border-gray-700 sm:hidden z-50">
-      <div className="flex justify-around">
-        {navItems.map((item) => (
-          <Link
-            key={item.href}
-                aria-current={pathname.startsWith(item.href) ? "page" : undefined}
-            href={item.href}
-            className={cn(
-              "flex flex-1 min-w-0 flex-col items-center py-3 px-1 text-xs transition-colors",
-              pathname.startsWith(item.href)
-                ? "text-blue-600 dark:text-blue-400"
-                : "text-gray-600 dark:text-gray-400"
-            )}
-          >
-            <span className="text-xl mb-1">{item.icon}</span>
-            <span>{item.label}</span>
-          </Link>
-        ))}
-      </div>
-    </nav>
-  );
+  return <nav aria-label="Mobile navigation" className="mobile-nav fixed bottom-0 left-0 right-0 lg:hidden z-50"><div className="max-w-xl mx-auto grid grid-cols-6">{items.map(item => <Link key={item.href} href={item.href} aria-current={pathname.startsWith(item.href) ? 'page' : undefined} className={`mobile-nav-link ${pathname.startsWith(item.href) ? 'is-current' : ''}`}><span className="mobile-nav-icon"><Icon name={item.icon} /></span><span>{item.label}</span></Link>)}</div></nav>;
 }
