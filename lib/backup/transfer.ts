@@ -13,7 +13,9 @@ export type BookMatch = { sourceId: string; targetId: string }
 export class TransferError extends Error {}
 const canonical = (value: unknown): unknown => Array.isArray(value) ? value.map(canonical) : value !== null && typeof value === 'object' ? Object.fromEntries(Object.entries(value).sort(([a], [b]) => a.localeCompare(b)).map(([key, entry]) => [key, canonical(entry)])) : value
 export function backupFingerprint(backup: Backup): string {
-  const { exportedAt: _exportedAt, ...data } = backup
+  const { exportedAt: _exportedAt, wishlist, ...legacy } = backup
+  // Preserve fingerprints stored before the optional wishlist field existed.
+  const data = wishlist.length ? { ...legacy, wishlist } : legacy
   const normalized = Object.fromEntries(Object.entries(data).map(([key, value]) => [key, Array.isArray(value) ? [...value].sort((a, b) => JSON.stringify(canonical(a)).localeCompare(JSON.stringify(canonical(b)))) : value]))
   return createHash('sha256').update(JSON.stringify(canonical(normalized))).digest('hex')
 }
@@ -28,6 +30,7 @@ export function previewLibraryTransfer(input: unknown, target: Backup, matches: 
   if (receipt && (receipt.report as { sourceHash?: string })?.sourceHash === sourceHash) return { sourceHash, targetHash, alreadyApplied: true, matches, conflicts: [] as { kind: string; sourceId: string; targetId: string; fields: string[] }[], addedBooks: 0, reusedBooks: matches.length, finalBooks: target.books.length, source }
   // This workflow upgrades a legacy online library. Existing modern catalogs need a
   // separate, reviewed graph merge; never discard or silently replace their decisions.
+  if (source.wishlist.length || target.wishlist.length) throw new TransferError('This legacy transfer does not merge wishlists. Use a full backup restore or a reviewed wishlist merge instead.')
   if (target.works.length || target.series.length || target.entries.length || target.contents.length || target.sessions.length || target.logs.length || target.imports.length) throw new TransferError('Destination contains catalog or reading data. A reviewed catalog merge is required instead of this legacy transfer.')
   if (source.imports.some(row => row.dataset === TRANSFER_DATASET)) throw new TransferError('Source already contains a transfer receipt. Review its migration lineage before transferring again.')
   if (new Set(matches.map(match => match.sourceId)).size !== matches.length || new Set(matches.map(match => match.targetId)).size !== matches.length) throw new TransferError('Book matches must be one-to-one.')

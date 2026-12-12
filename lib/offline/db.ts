@@ -59,6 +59,21 @@ function getDB() {
   return dbPromise;
 }
 
+export async function cacheWishlistData(items: import('@/lib/wishlist/validation').WishlistItem[], userId: string, revision = generation) {
+  const db = await getDB();
+  if (revision !== generation) return false;
+  await db.put('metadata', { key: 'wishlist', value: JSON.stringify({ userId, items }), updatedAt: new Date().toISOString() });
+  return true;
+}
+export async function getCachedWishlist(userId: string | null) {
+  const db = await getDB(), row = await db.get('metadata', 'wishlist');
+  if (!row || !userId) return null;
+  try {
+    const saved = JSON.parse(row.value) as { userId: string; items: import('@/lib/wishlist/validation').WishlistItem[] };
+    return saved.userId === userId ? { items: saved.items, savedAt: row.updatedAt } : null;
+  } catch { return null; }
+}
+
 export async function cacheLibraryData(
   authors: LibraryDB["authors"]["value"][],
   books: LibraryDB["books"]["value"][],

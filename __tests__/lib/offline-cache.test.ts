@@ -2,12 +2,22 @@
 import 'fake-indexeddb/auto'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { openDB } from 'idb'
-import { cacheLibraryData, getCachedLibrary, getCacheStats, clearCache, cacheRevision, checkOwnershipOffline, searchBooksOffline } from '@/lib/offline/db'
+import { cacheLibraryData, getCachedLibrary, getCacheStats, clearCache, cacheRevision, checkOwnershipOffline, searchBooksOffline, cacheWishlistData, getCachedWishlist } from '@/lib/offline/db'
 const authors = [{ id: 'author', name: 'An Author', bio: null, photoUrl: null }]
 const books = [{ id: 'book', authorId: 'author', title: 'A Novel', isbn13: '9780000000001', coverUrl: null, seriesName: null, seriesNumber: null }]
 beforeEach(async () => { await clearCache() })
 afterEach(() => vi.unstubAllGlobals())
 describe('offline cache account isolation and settings cleanup', () => {
+  it('isolates cached shopping lists by account and removes them on cache clear', async () => {
+    await cacheWishlistData([], 'owner');
+    expect(await getCachedWishlist('owner')).toMatchObject({ items: [] });
+    expect(await getCachedWishlist('other')).toBeNull();
+    expect(await getCachedWishlist(null)).toBeNull();
+    const revision = cacheRevision();
+    await clearCache();
+    expect(await cacheWishlistData([], 'owner', revision)).toBe(false);
+    expect(await getCachedWishlist('owner')).toBeNull();
+  });
   it('makes cached books, search and counts available only to their verified owner', async () => {
     await cacheLibraryData(authors, books, 'owner')
     expect((await getCachedLibrary('owner')).books).toHaveLength(1)

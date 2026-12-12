@@ -20,8 +20,29 @@ model User {
   works   Work[]
   series  Series[]
   collectionImports CollectionImport[]
+  wishlist WishlistItem[]
 
   @@map("users")
+}
+
+// Shopping intentions are separate from physical books and reading statistics.
+model WishlistItem {
+  id String @id @default(uuid())
+  userId String @map("user_id")
+  title String
+  authorName String @map("author_name")
+  identity String
+  isbn13 String?
+  coverUrl String? @map("cover_url")
+  publicationYear Int? @map("publication_year")
+  note String @default("")
+  version Int @default(0)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@unique([userId, identity])
+  @@unique([userId, isbn13])
+  @@map("wishlist_items")
 }
 
 enum Role {

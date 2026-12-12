@@ -14,6 +14,7 @@ export function Header({ user }: HeaderProps) {
     ? [
         { href: "/library", label: "Library" },
         { href: "/series", label: "Series" },
+        { href: "/wishlist", label: "Wishlist" },
         { href: "/activity", label: "Activity" },
         { href: "/scan", label: "Scan" },
         { href: "/settings", label: "Settings" },

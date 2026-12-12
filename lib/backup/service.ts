@@ -8,12 +8,13 @@ import { randomUUID } from 'node:crypto';
 
 export async function exportBackup(userId: string, client?: Prisma.TransactionClient): Promise<Backup> {
   const read = async (tx: Prisma.TransactionClient): Promise<Backup> => {
-    const [authors, works, books, series, entries, contents, sessions, logs, imports] = await Promise.all([
+    const [authors, works, books, series, entries, contents, sessions, logs, imports, wishlist] = await Promise.all([
       tx.author.findMany({ where: { userId } }), tx.work.findMany({ where: { userId } }), tx.book.findMany({ where: { userId } }), tx.series.findMany({ where: { userId } }),
       tx.seriesEntry.findMany({ where: { series: { userId } } }), tx.bookContent.findMany({ where: { book: { userId } } }), tx.readingSession.findMany({ where: { book: { userId } } }), tx.readingLog.findMany({ where: { session: { book: { userId } } } }), tx.collectionImport.findMany({ where: { userId } }),
+      tx.wishlistItem.findMany({ where: { userId } }),
     ]);
     // Parsing deliberately excludes account IDs, credentials and any unknown fields.
-    return backupSchema.parse(JSON.parse(JSON.stringify({ format: 'tome-tracker-backup', version: 1, exportedAt: new Date().toISOString(), authors, works, books, series, entries, contents, sessions, logs, imports })));
+    return backupSchema.parse(JSON.parse(JSON.stringify({ format: 'tome-tracker-backup', version: 1, exportedAt: new Date().toISOString(), authors, works, books, series, entries, contents, sessions, logs, imports, wishlist })));
   };
   return client ? read(client) : prisma.$transaction(read, { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead, timeout: 30000 });
 }
@@ -21,12 +22,13 @@ export class NonemptyLibraryError extends Error {}
 export async function restoreBackup(userId: string, input: unknown) {
   const backup = backupSchema.parse(input);
   await retryTransaction(() => prisma.$transaction(async tx => {
-    const counts = await Promise.all([tx.book.count({ where: { userId } }), tx.author.count({ where: { userId } }), tx.work.count({ where: { userId } }), tx.series.count({ where: { userId } }), tx.collectionImport.count({ where: { userId } })]);
+    const counts = await Promise.all([tx.book.count({ where: { userId } }), tx.author.count({ where: { userId } }), tx.work.count({ where: { userId } }), tx.series.count({ where: { userId } }), tx.collectionImport.count({ where: { userId } }), tx.wishlistItem.count({ where: { userId } })]);
     if (counts.some(Boolean)) throw new NonemptyLibraryError('Restore requires an empty library. Existing data will not be overwritten.');
     const mapping = () => new Map<string, string>();
     const authors = mapping(), works = mapping(), books = mapping(), series = mapping(), sessions = mapping();
     for (const [items, map] of [[backup.authors, authors], [backup.works, works], [backup.books, books], [backup.series, series], [backup.sessions, sessions]] as const) for (const item of items) map.set(item.id, randomUUID());
     await tx.author.createMany({ data: backup.authors.map(a => ({ ...a, id: authors.get(a.id)!, userId })) });
+    await tx.wishlistItem.createMany({ data: backup.wishlist.map(item => ({ ...item, id: randomUUID(), userId })) });
     await tx.work.createMany({ data: backup.works.map(w => ({ ...w, id: works.get(w.id)!, userId })) });
     await tx.series.createMany({ data: backup.series.map(s => ({ ...s, id: series.get(s.id)!, userId })) });
     await tx.book.createMany({ data: backup.books.map(b => ({ ...b, id: books.get(b.id)!, userId, authorId: authors.get(b.authorId)!, workId: b.workId ? works.get(b.workId)! : null })) });
