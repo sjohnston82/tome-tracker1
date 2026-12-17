@@ -223,3 +223,17 @@ h2 { letter-spacing: -.025em; }
 
 .signup-link { white-space: nowrap; }
 @media (max-width: 479px) { .landing-book-forest .landing-book-title { font-size: 1rem; } .signup-link { padding-inline: .75rem; } }
+
+/* PWA launch and the real library-loading state share one quiet bookshop identity. */
+.brand-mark { overflow: hidden; }
+.branded-loading { min-height: calc(100svh - var(--app-header-height) - 8rem); display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 3rem 1.5rem; text-align: center; color: var(--foreground); }
+.branded-loading-mark { border-radius: 1.35rem; box-shadow: 0 10px 30px #17332412; }
+.branded-loading-title { margin-top: 1.65rem; font-family: var(--font-editorial), Georgia, serif; font-size: clamp(1.8rem, 5vw, 2.2rem); letter-spacing: -.055em; line-height: 1.2; }
+.branded-loading-tagline { margin-top: .75rem; color: var(--muted); font-size: .62rem; font-weight: 500; text-transform: uppercase; letter-spacing: .18em; }
+.branded-loading-dots { display: flex; gap: .4rem; margin: 2.4rem 0 1rem; }
+.branded-loading-dots i { width: .3rem; height: .3rem; border-radius: 50%; background: var(--accent); opacity: .3; animation: shelf-loading 1.5s ease-in-out infinite; }
+.branded-loading-dots i:nth-child(2) { animation-delay: .2s; }
+.branded-loading-dots i:nth-child(3) { animation-delay: .4s; }
+.branded-loading-message { font-size: .75rem; color: var(--muted); }
+@keyframes shelf-loading { 0%, 80%, 100% { opacity: .3; } 40% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .branded-loading-dots i { animation: none; opacity: .65; } }

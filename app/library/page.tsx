@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { OnboardingModal } from "@/components/onboarding/onboarding-modal";
 import { Icon } from '@/components/ui/icon';
+import { BrandedLoading } from '@/components/layout/branded-loading';
 import { CurrentlyReading } from '@/components/library/currently-reading';
 
 import { usePreferences } from "@/lib/preferences";
@@ -36,7 +37,7 @@ export default function LibraryPage() {
   );
 
   if (loading && !authors.length) {
-    return <div className="text-center py-12">Loading...</div>;
+    return <BrandedLoading />;
   }
   if (error) {
     return <div className="text-center py-12 text-red-600">{error}</div>;

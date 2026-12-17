@@ -15,7 +15,11 @@ const lora = Lora({ subsets: ['latin'], variable: '--font-editorial', display: '
 
 export const metadata: Metadata = {
   title: "Tome Tracker",
-  description: "Scan and manage your personal book library",
+  description: "A home for your books. Keep your shelves, reading progress and bookshop wishlist together.",
+  icons: {
+    icon: [{ url: "/icons/tome-icon-v2-192.png", sizes: "192x192", type: "image/png" }, { url: "/icons/tome-icon-v2-512.png", sizes: "512x512", type: "image/png" }],
+    apple: [{ url: "/icons/tome-apple-v2-180.png", sizes: "180x180", type: "image/png" }],
+  },
   manifest: "/manifest.json",
   appleWebApp: {
     capable: true,
@@ -43,7 +47,6 @@ export default async function RootLayout({
     <html lang="en" suppressHydrationWarning>
       <head>
         <script id="theme-preference" dangerouslySetInnerHTML={{ __html: THEME_BOOTSTRAP }} />
-        <link rel="apple-touch-icon" href="/icons/icon-192.png" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="default" />
       </head>

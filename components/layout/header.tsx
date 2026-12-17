@@ -2,6 +2,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Icon } from '@/components/ui/icon';
+import { BrandMark } from '@/components/ui/brand-mark';
 
 export function Header({ user }: { user: { email: string; role: string } | null }) {
   const pathname = usePathname();
@@ -9,7 +10,7 @@ export function Header({ user }: { user: { email: string; role: string } | null 
   return <header className="app-header sticky top-0 z-50">
     <div className="max-w-7xl mx-auto px-5 sm:px-8 flex items-center justify-between gap-3 lg:gap-6 h-[var(--app-header-height)]">
       <Link href={user ? '/library' : '/'} className="app-brand flex items-center gap-3 shrink-0" aria-label="Tome Tracker home">
-        <span className="brand-mark"><Icon name="series" width="23" height="23" /></span>
+        <span className="brand-mark"><BrandMark width={42} height={42} /></span>
         <span>Tome Tracker<span className="brand-subtitle">A home for your books</span></span>
       </Link>
       {user ? <>

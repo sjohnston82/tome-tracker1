@@ -1,7 +1,7 @@
 {
   "name": "Tome Tracker",
   "short_name": "Tome Tracker",
-  "description": "Scan and manage your personal book library",
+  "description": "A home for your books. Keep your shelves, reading progress and bookshop wishlist together.",
   "start_url": "/library",
   "display": "standalone",
   "background_color": "#f6f3ec",
@@ -9,16 +9,22 @@
   "orientation": "portrait",
   "icons": [
     {
-      "src": "/icons/icon-192.png",
+      "src": "/icons/tome-icon-v2-192.png",
       "sizes": "192x192",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
     },
     {
-      "src": "/icons/icon-512.png",
+      "src": "/icons/tome-icon-v2-512.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/tome-maskable-v2-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ]
 }
