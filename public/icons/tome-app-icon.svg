@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" fill="#315d49"/>
+  <g transform="translate(30.72 30.72) scale(.88)" stroke="#f6f3ec" stroke-width="10" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M256 194c-32-25-76-31-130-22v158c53-9 97-2 130 23 33-25 77-32 130-23V172c-54-9-98-3-130 22Z" fill="#f6f3ec"/>
+    <path d="M256 196v150" stroke="#315d49" stroke-width="7"/>
+    <path d="M153 207c27-1 49 3 71 13m-71 22c27-1 49 3 71 13m-71 22c27-1 49 3 71 13m64-70c22-10 44-14 71-13m-71 48c22-10 44-14 71-13m-71 48c22-10 44-14 71-13" fill="none" stroke="#315d49" stroke-width="5"/>
+    <path d="M286 173v82l17-11 17 11v-89" fill="#bc9b60" stroke="#bc9b60" stroke-width="4"/>
+    <path d="M127 350c49-6 91 1 129 23 38-22 80-29 129-23" fill="none" stroke-width="6"/>
+  </g>
+  <g fill="#f6f3ec" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif">
+    <text x="259" y="143" font-size="56" letter-spacing="6">TOME</text>
+    <text x="258" y="408" font-size="40" letter-spacing="4">TRACKER</text>
+  </g>
+</svg>

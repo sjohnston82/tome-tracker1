@@ -5,7 +5,8 @@ const path = require('node:path');
 const sharp = require('sharp');
 const root = path.resolve(__dirname, '..');
 async function main() {
-  const source = await fs.readFile(path.join(root, 'public/icons/tome-mark.svg'));
+  const source = await fs.readFile(path.join(root, 'public/icons/tome-app-icon.svg'));
+  const smallMark = await fs.readFile(path.join(root, 'public/icons/tome-mark.svg'));
   for (const size of [192, 512]) {
     const png = await sharp(source).resize(size, size).png().toBuffer();
     await fs.writeFile(path.join(root, `public/icons/tome-icon-v2-${size}.png`), png);
@@ -16,7 +17,7 @@ async function main() {
   await sharp(source).resize(180, 180).png().toFile(path.join(root, 'public/icons/tome-apple-v2-180.png'));
   // ICO directory containing PNG entries, supported by modern browsers and Windows.
   const sizes = [16, 32, 48];
-  const frames = await Promise.all(sizes.map(size => sharp(source).resize(size, size).png().toBuffer()));
+  const frames = await Promise.all(sizes.map(size => sharp(smallMark).resize(size, size).png().toBuffer()));
   const directory = Buffer.alloc(6 + sizes.length * 16);
   directory.writeUInt16LE(1, 2); directory.writeUInt16LE(sizes.length, 4);
   let offset = directory.length;
@@ -28,6 +29,6 @@ async function main() {
     offset += frame.length;
   });
   await fs.writeFile(path.join(root, 'app/favicon.ico'), Buffer.concat([directory, ...frames]));
-  console.log('Generated PWA, Apple, legacy and favicon assets from tome-mark.svg.');
+  console.log('Generated lettered PWA icons and unlettered small favicon assets.');
 }
 main().catch(error => { console.error(error.message); process.exitCode = 1; });
