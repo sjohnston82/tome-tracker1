@@ -69,6 +69,7 @@ export default function LibrarySearchPage() {
       });
       const data = await response.json();
       if (response.ok) {
+        setQuery(''); setResults([]);
         router.push(`/library/book/${data.book.id}`);
         return;
       }

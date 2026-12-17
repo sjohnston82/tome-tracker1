@@ -48,6 +48,7 @@ export default function ScanPage() {
       }
 
       setResult(data);
+      setManualIsbn('');
     } catch {
       setError("Network error");
       setResult(null);
@@ -102,7 +103,7 @@ export default function ScanPage() {
   const handleScanAgain = () => {
     setResult(null);
     setError(null);
-    setTitleSearch(false); setScannedCode(''); setLegacyScan(null);
+    setTitleSearch(false); setScannedCode(''); setLegacyScan(null); setManualIsbn(''); setManualError('');
     setActive(true);
   };
 

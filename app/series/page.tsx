@@ -96,7 +96,7 @@ export default function SeriesPage() {
       <h2 className="text-lg font-semibold">Import your verified collection</h2>
       <p className="text-sm text-gray-600 dark:text-gray-400">Upload the collection manifest generated from your Excel master and Word checklists. Preview checks your library and saves unresolved questions for review. Books and works change only when you apply the import or confirm a correction.</p>
       <label className="block text-sm font-medium">Collection manifest <input className="block mt-2" type="file" accept=".json,application/json" disabled={busy || !online} onChange={async event => {
-        const file = event.target.files?.[0]; setManifest(null); setReport(null)
+        const file = event.target.files?.[0]; event.target.value = ''; setManifest(null); setReport(null)
         if (!file) return
         setBusy(true); setError('')
         try {
@@ -164,7 +164,7 @@ export default function SeriesPage() {
             let workId = existingWorkId
             if (!workId) workId = (await request<{ work: { id: string } }>('/api/works', 'POST', { title: newTitle, authorName: newAuthor })).work.id
             await request(`/api/series/${current.id}/entries`, 'POST', { workId, position: newPosition ? Number(newPosition) : null, entryType: newType, isConfirmed: false })
-            setNewTitle(''); setNewAuthor(''); setExistingWorkId(''); setNewPosition('')
+            setNewTitle(''); setNewAuthor(''); setExistingWorkId(''); setNewPosition(''); setNewType('MAIN')
           }, 'Checklist entry added. Ownership has not changed.') }}>
             <h3 className="font-semibold">Add a checklist entry</h3><p className="text-sm text-gray-500">A work can belong to several series. Link a physical edition separately when you own it.</p>
             <label className="block text-sm">Existing work <select className="block w-full border rounded p-2 mt-1 bg-white dark:bg-gray-900" value={existingWorkId} onChange={e => setExistingWorkId(e.target.value)}><option value="">Create a new work…</option>{works.map(work => <option key={work.id} value={work.id}>{work.title} — {work.authorName}</option>)}</select></label>

@@ -52,4 +52,21 @@ describe('scanning and catalog recovery', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Return to camera' }));
     expect(screen.getByRole('button', { name: 'Mock camera' })).toBeDefined(); expect(screen.queryByLabelText('Title and author')).toBeNull();
   });
+  it('clears the ISBN when starting a fresh scan after failure or success', async () => {
+    let fail = true;
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => url === '/api/scan/matches' ? { ok: true, json: async () => emptyMatches } : { ok: !fail, json: async () => fail ? { message: 'Lookup unavailable' } : lookup }));
+    render(<ScanPage />);
+    fireEvent.change(screen.getByLabelText('Printed ISBN'), { target: { value: '0-670-03003-1' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Look up ISBN' }));
+    await screen.findByText('Lookup unavailable');
+    fireEvent.click(screen.getByRole('button', { name: 'Scan again' }));
+    expect((screen.getByLabelText('Printed ISBN') as HTMLInputElement).value).toBe('');
+    fail = false;
+    fireEvent.change(screen.getByLabelText('Printed ISBN'), { target: { value: '0-670-03003-1' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Look up ISBN' }));
+    await screen.findByText('Synaptic Self');
+    fireEvent.click(screen.getByRole('button', { name: 'Scan again' }));
+    expect((screen.getByLabelText('Printed ISBN') as HTMLInputElement).value).toBe('');
+  });
+
 });

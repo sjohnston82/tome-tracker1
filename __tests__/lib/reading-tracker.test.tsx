@@ -45,6 +45,9 @@ describe('reading progress interface', () => {
     fireEvent.change(screen.getByLabelText('Reading note (optional)'), { target: { value: 'Chapter five' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save progress' }))
     await screen.findByText('6 pages logged since your starting point')
+    fireEvent.click(screen.getByRole('button', { name: 'Log progress' }))
+    expect((screen.getByLabelText('Reading note (optional)') as HTMLInputElement).value).toBe('')
+    expect((screen.getByLabelText('Stopped on page') as HTMLInputElement).value).toBe('230')
     expect(JSON.parse(fetcher.mock.calls.find(([, init]) => init?.method === 'POST')![1]!.body as string)).toMatchObject({ action: 'log', page: 230, note: 'Chapter five', finish: false, requestId: expect.any(String), occurredAt: expect.stringMatching(/Z$/) })
   })
   it('converts percentage entries to the nearest page without changing the baseline', async () => {
@@ -59,5 +62,44 @@ describe('reading progress interface', () => {
     await waitFor(() => expect(changed).toHaveBeenCalled());
     expect(JSON.parse(fetcher.mock.calls.find(([, init]) => init?.method === 'POST')![1]!.body as string)).toMatchObject({ page: 240, action: 'log' });
   });
+
+  it('shows saved progress and offers page settings when the total is missing', async () => {
+    const changed = vi.fn().mockResolvedValue(undefined)
+    const fetcher = vi.fn(async (url: string, init?: RequestInit) => ({ ok: true, json: async () => url.includes('page-count') ? { suggested: 608, options: [{ pages: 608, title: 'My edition', source: 'Open Library' }], message: 'Edition found' } : { session: { ...session, totalPages: init?.method === 'POST' ? 608 : null } } }))
+    vi.stubGlobal('fetch', fetcher)
+    render(<ReadingTracker bookId="active" status="READING" onChanged={changed} />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Set page count' }))
+    expect(screen.getByText(/Add your edition/)).toBeDefined()
+    expect(screen.queryByRole('progressbar')).toBeNull()
+    fireEvent.click(await screen.findByRole('button', { name: 'Use 608 pages' }))
+    expect((screen.getByLabelText('Total pages (optional)') as HTMLInputElement).value).toBe('608')
+    expect(screen.getByText('Page settings').closest('details')?.open).toBe(true)
+    fireEvent.click(screen.getByRole('button', { name: 'Save page settings' }))
+    const bar = await screen.findByRole('progressbar', { name: 'Book page progress' })
+    expect(bar.getAttribute('value')).toBe('224')
+    expect(bar.getAttribute('max')).toBe('608')
+    await waitFor(() => expect(changed).toHaveBeenCalledOnce())
+  })
+  it('preserves a failed progress draft and clears it only after a successful retry', async () => {
+    let rejectSave = true
+    const fetcher = vi.fn(async (_url: string, init?: RequestInit) => ({ ok: !init?.method || !rejectSave, json: async () => init?.method && rejectSave ? { message: 'Please retry.' } : { session } }))
+    vi.stubGlobal('fetch', fetcher)
+    render(<ReadingTracker bookId="active" status="READING" onChanged={vi.fn().mockRejectedValue(new Error('Refresh failed'))} />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Log progress' }))
+    fireEvent.change(screen.getByLabelText('Stopped on page'), { target: { value: '250' } })
+    fireEvent.change(screen.getByLabelText('Reading note (optional)'), { target: { value: 'Keep this draft' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save progress' }))
+    await screen.findByText('Please retry.')
+    expect((screen.getByLabelText('Stopped on page') as HTMLInputElement).value).toBe('250')
+    expect((screen.getByLabelText('Reading note (optional)') as HTMLInputElement).value).toBe('Keep this draft')
+    rejectSave = false
+    fireEvent.click(screen.getByRole('button', { name: 'Save progress' }))
+    await screen.findByText(/Reading log saved. The library could not refresh/)
+    expect(screen.queryByRole('alert')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Log progress' }))
+    expect((screen.getByLabelText('Reading note (optional)') as HTMLInputElement).value).toBe('')
+    const writes = fetcher.mock.calls.filter(([, init]) => init?.method)
+    expect(JSON.parse(String(writes[0][1]?.body)).requestId).toBe(JSON.parse(String(writes[1][1]?.body)).requestId)
+  })
 
 })

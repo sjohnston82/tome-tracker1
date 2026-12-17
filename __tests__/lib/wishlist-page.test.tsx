@@ -22,6 +22,10 @@ describe('shopping wishlist flows', () => {
     fireEvent.change(screen.getByLabelText('Shopping note'), { target: { value: 'Seen on YouTube' } });
     fireEvent.submit(screen.getByRole('button', { name: 'Save wishlist book' }).closest('form')!);
     await screen.findByText('Wishlist saved.');
+    expect((screen.getByLabelText('Title, author, or ISBN') as HTMLInputElement).value).toBe('');
+    fireEvent.click(screen.getByRole('button', { name: 'Enter manually' }));
+    expect((screen.getByLabelText('Book title') as HTMLInputElement).value).toBe('');
+    expect((screen.getByLabelText('Shopping note') as HTMLTextAreaElement).value).toBe('');
     const write = fetcher.mock.calls.find(([, init]) => init?.method === 'POST')!;
     expect(write[0]).toBe('/api/wishlist'); expect(JSON.parse(String(write[1]!.body))).toMatchObject({ title: 'A Wanted Book', authorName: 'An Author', note: 'Seen on YouTube' });
   });

@@ -32,7 +32,7 @@ export default function RegisterPage() {
       setValidationError("Password must contain a symbol");
       return;
     }
-    await register(email, password);
+    if (await register(email, password)) { setEmail(''); setPassword(''); setConfirmPassword(''); }
   };
 
   return (

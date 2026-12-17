@@ -43,6 +43,7 @@ export default function ResetPasswordPage() {
         return;
       }
 
+      setPassword(''); setConfirmPassword('');
       setSuccess(true);
       setTimeout(() => router.push("/login"), 800);
     } catch {

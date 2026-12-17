@@ -32,6 +32,8 @@ export function ReadingTracker({ bookId, status, onChanged }: { bookId: string; 
   const [finish, setFinish] = useState(false)
   const pending = useRef({ signature: '', id: '' })
   const totalTouched = useRef(false)
+  const pageSettings = useRef<HTMLDetailsElement>(null)
+
   const baselineRef = useRef(baseline)
   baselineRef.current = baseline
   const [pageCounts, setPageCounts] = useState<PageCountResult | null>(null)
@@ -42,6 +44,11 @@ export function ReadingTracker({ bookId, status, onChanged }: { bookId: string; 
   const [lookupIsbn, setLookupIsbn] = useState<string | null>(null)
   const [editionOffset, setEditionOffset] = useState(0)
   const pageResultKey = useRef('')
+
+  useEffect(() => {
+    setShowForm(false); setNewRead(false); setEditing(null); setPage(''); setNote(''); setTime(localTime()); setFinish(false); setUnit(null); setNotice('')
+    setBrowseEditions(false); setIsbnSearch(''); setLookupIsbn(null); setEditionOffset(0); pageResultKey.current = ''; pending.current = { signature: '', id: '' }
+  }, [bookId])
 
   useEffect(() => {
     const update = () => setOnline(navigator.onLine)
@@ -118,10 +125,10 @@ export function ReadingTracker({ bookId, status, onChanged }: { bookId: string; 
       const response = await fetch(`/api/books/${bookId}/reading`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
       const data = await response.json()
       if (!response.ok) throw new Error(data.message ?? 'Unable to save reading progress.')
-      setSession(data.session); setTotal(data.session.totalPages?.toString() ?? ''); setBaseline(String(data.session.baselinePage)); setShowForm(false); setNewRead(false); setBrowseEditions(false); setEditing(null); setNote(''); pending.current = { signature: '', id: '' }
+      setSession(data.session); setTotal(data.session.totalPages?.toString() ?? ''); setBaseline(String(data.session.baselinePage)); setShowForm(false); setNewRead(false); setBrowseEditions(false); setEditing(null); setPage(''); setTime(localTime()); setFinish(false); setNote(''); pending.current = { signature: '', id: '' }
       setNotice('Reading log saved.')
       setEditionOffset(0); setLookupIsbn(null); setIsbnSearch('')
-      await onChanged()
+      try { await onChanged() } catch { setNotice('Reading log saved. The library could not refresh; reload it to see the latest summary.') }
     } catch (error) { setError(error instanceof Error ? error.message : 'Unable to save reading progress. Your entry is still in the form.') }
     finally { setBusy(false) }
   }
@@ -145,7 +152,11 @@ export function ReadingTracker({ bookId, status, onChanged }: { bookId: string; 
     {notice && <p role="status" className="text-sm text-green-700">{notice}</p>}
     {session && progress && <>
       <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm"><strong>Page {progress.currentPage}{session.totalPages ? ` of ${session.totalPages}` : ''}</strong>{progress.percent !== null && <span>{progress.percent}%</span>}<span>{progress.pagesLogged} pages logged since your starting point</span></div>
-      {session.totalPages && <progress aria-label="Book page progress" className="w-full h-2 accent-blue-600" value={progress.currentPage} max={session.totalPages} />}
+      {session.totalPages ? <progress aria-label="Book page progress" className="book-page-progress w-full h-3" value={progress.currentPage} max={session.totalPages} /> : <div className="space-y-2">
+        <div aria-hidden="true" className="h-3 rounded-full bg-gray-200 dark:bg-gray-700" />
+        <p className="text-sm text-gray-600 dark:text-gray-400">Add your edition’s total page count to show the progress bar and percentage. Your logged pages are already saved.</p>
+        <button type="button" className="text-sm text-blue-600 underline" onClick={() => { if (pageSettings.current) { pageSettings.current.open = true; pageSettings.current.querySelectorAll<HTMLInputElement>('input[type="number"]')[1]?.focus(); pageSettings.current.scrollIntoView?.({ behavior: 'smooth', block: 'nearest' }) } }}>Set page count</button>
+      </div>}
       <p className="text-xs text-gray-500">{progress.lastLog ? `Last update: ${displayTime(progress.lastLog.occurredAt)}` : `Starting point: page ${session.baselinePage} · ${displayTime(session.trackedAt)}`}</p>
       {session.finishedAt && <p className="text-sm text-green-700">Finished {displayTime(session.finishedAt)}</p>}
       {!session.finishedAt && !showForm && <div className="flex flex-wrap gap-2"><Button size="sm" disabled={busy} onClick={() => beginLog()}>Log progress</Button><Button size="sm" variant="secondary" disabled={busy} onClick={() => beginLog(true)}>Finish book</Button></div>}
@@ -160,12 +171,13 @@ export function ReadingTracker({ bookId, status, onChanged }: { bookId: string; 
         <ol className="mt-3 space-y-3 max-h-72 overflow-y-auto">{[...session.logs].reverse().slice(0, 30).map(entry => <li key={entry.id} className="border-b pb-2"><div>Page {entry.page} · {displayTime(entry.occurredAt)}{entry.isCompletion && ' · Finished'}</div>{entry.note && <p className="text-gray-500 break-words">{entry.note}</p>}<div className="flex flex-wrap gap-3 mt-1"><button disabled={busy} className="text-blue-600" onClick={() => beginLog(false, entry)}>Correct entry</button><button disabled={busy} className="text-red-600" onClick={() => save({ action: 'delete', sessionId: session.id, version: session.version, entryId: entry.id })}>{entry.isCompletion ? 'Remove completion and reopen book' : 'Remove entry'}</button></div></li>)}</ol>
         {session.logs.length > 30 && <p>Showing the latest 30 entries. All entries are retained.</p>}
       </details>
-      <details className="text-sm"><summary className="cursor-pointer">Page settings</summary><form className="space-y-3 mt-3" onSubmit={event => { event.preventDefault(); void save({ action: 'settings', sessionId: session.id, version: session.version, baselinePage: Number(baseline), totalPages: total ? Number(total) : null }) }}><div className="grid sm:grid-cols-2 gap-3"><Input label="Starting page" type="number" required min={0} max={1000000} value={baseline} onChange={event => setBaseline(event.target.value)} /><Input label="Total pages (optional)" type="number" min={1} max={1000000} value={total} onChange={event => setDraftTotal(event.target.value)} /></div>{pageCountHelp}<p className="text-xs text-gray-500">Use the page count of your physical edition. Pages before the starting point are excluded from future page statistics.</p><Button size="sm" disabled={busy} type="submit">Save page settings</Button></form></details>
+      <details ref={pageSettings} className="text-sm"><summary className="cursor-pointer">Page settings</summary><form className="space-y-3 mt-3" onSubmit={event => { event.preventDefault(); void save({ action: 'settings', sessionId: session.id, version: session.version, baselinePage: Number(baseline), totalPages: total ? Number(total) : null }) }}><div className="grid sm:grid-cols-2 gap-3"><Input label="Starting page" type="number" required min={0} max={1000000} value={baseline} onChange={event => setBaseline(event.target.value)} /><Input label="Total pages (optional)" type="number" min={1} max={1000000} value={total} onChange={event => setDraftTotal(event.target.value)} /></div>{pageCountHelp}<p className="text-xs text-gray-500">Use the page count of your physical edition to show the progress bar. Edition suggestions need your confirmation. Pages before the starting point are excluded from future page statistics.</p><Button size="sm" disabled={busy} type="submit">Save page settings</Button></form></details>
     </>}
     {(!session || (session.finishedAt && newRead)) && !error && ['UNREAD', 'READING'].includes(status) && <form className="space-y-3" onSubmit={event => { event.preventDefault(); void save({ action: 'start', page: Number(baseline), totalPages: total ? Number(total) : null }) }}>
       <p className="text-sm text-gray-600 dark:text-gray-400">{status === 'READING' ? 'Already reading this book? Set your current page as a starting point. Earlier reading will not be estimated.' : 'Start tracking this unread book. Leave the starting page at 0 to record a new read from the beginning.'}</p>
       <div className="grid sm:grid-cols-2 gap-3"><Input label="Starting page" type="number" required min={0} max={1000000} value={baseline} onChange={event => setBaseline(event.target.value)} /><Input label="Total pages (optional)" type="number" min={1} max={1000000} value={total} onChange={event => setDraftTotal(event.target.value)} /></div>
       {pageCountHelp}
+      <p className="text-xs text-gray-500">Save a total page count to show your progress bar. You can leave it blank and add it later in Page settings.</p>
       <Button size="sm" disabled={busy} type="submit">{status === 'READING' ? 'Set starting point' : 'Start reading'}</Button>
     </form>}
     {!session && !error && !['UNREAD', 'READING'].includes(status) && <p className="text-sm text-gray-500">{status === 'READ' ? 'This book is already marked Read. Its historical completion date remains unknown; it is not added to dated reading statistics.' : 'Mark this book Unread or Currently Reading to begin tracking.'}</p>}

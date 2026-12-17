@@ -70,6 +70,7 @@ export default function WishlistPage() {
       const data = await response.json();
       if (signal?.aborted) return;
       if (!response.ok) throw new Error(data.message || 'Could not save changes.');
+      if (!editor?.item && method === 'POST') { search.current?.abort(); setSearching(false); setQuery(''); setResults([]); }
       setEditor(null); setRemove(null);
       setMessage(data.book ? 'Your copy was added to the library as Unread.' : data.added === false ? 'Already on your wishlist. Your saved details were kept.' : method === 'DELETE' ? 'Removed from wishlist.' : 'Wishlist saved.');
       await refresh(signal);
@@ -95,7 +96,7 @@ export default function WishlistPage() {
         finally { if (!request.signal.aborted) setSearching(false); }
       }}>
         <div className="flex-1"><Input label="Title, author, or ISBN" value={query} onChange={event => setQuery(event.target.value)} minLength={2} maxLength={300} required disabled={!online} /></div>
-        <Button type="submit" loading={searching} disabled={!online || cached}>Search books</Button>
+        <Button type="submit" loading={searching} disabled={!online || cached || busy}>Search books</Button>
         <Button type="button" variant="secondary" disabled={!editable} onClick={() => setEditor({ input: { ...empty } })}>Enter manually</Button>
       </form>
       <ul className="grid gap-3 sm:grid-cols-2">{results.map((book, index) => <li key={`${book.title}:${index}`}><button type="button" aria-label={`Choose ${book.title} by ${book.authors.join(" & ") || "Unknown author"}`} disabled={!editable} className="flex gap-3 border rounded-lg p-3 text-left w-full hover:bg-gray-50 dark:hover:bg-gray-800 disabled:opacity-50" onClick={() => { setResults([]); const cover = book.coverUrl?.replace(/^http:/, 'https:'); setEditor({ input: { ...empty, title: book.title, authorName: book.authors.join(' & ') || 'Unknown author', isbn13: book.isbn13 ?? null, publicationYear: book.publishedYear ?? null, coverUrl: cover && allowedCoverURL(cover) ? cover : null } }); }}><BookCover url={book.coverUrl ?? null} title={book.title} thumbnail /><span><strong className="block">{book.title}</strong><span className="block text-sm text-gray-500">{book.authors.join(' & ') || 'Unknown author'}</span><span className="block text-xs text-gray-500">{[book.publishedYear, book.isbn13].filter(Boolean).join(' · ')}</span></span></button></li>)}</ul>

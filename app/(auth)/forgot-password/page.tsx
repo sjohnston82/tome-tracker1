@@ -28,6 +28,7 @@ export default function ForgotPasswordPage() {
         return;
       }
 
+      setEmail('');
       setSuccess(true);
     } catch {
       setError("Network error");

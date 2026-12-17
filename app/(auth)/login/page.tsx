@@ -15,7 +15,7 @@ export default function LoginPage() {
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
-    await login(email, password);
+    if (await login(email, password)) { setEmail(''); setPassword(''); }
   };
 
   return (

@@ -29,7 +29,7 @@ export function OwnershipReview({ workId, title, open, onToggle, disabled, onSav
       const data = await response.json(); if (!response.ok) throw new Error(data.message ?? 'Ownership change could not be saved.');
       if (token !== epoch.current) return;
       if (!data.review || data.review.work?.id !== workId || !/^[a-f0-9]{64}$/.test(data.review.version) || !Array.isArray(data.review.copies)) throw new Error('The save response could not be verified. Refresh this review to check the result.');
-      setReview(data.review); setReviewKey(`${owner}:${workId}`); setIntent(null); setSelected('');
+      setReview(data.review); setReviewKey(`${owner}:${workId}`); setIntent(null); setSelected(''); setSearch('');
       try { await onSaved(); } catch { if (token === epoch.current) setError('Ownership was saved, but the shelf could not refresh. Refresh this review or reload Series.'); }
     } catch (e) { if (token === epoch.current) { setIntent(null); setReview(null); setError(e instanceof Error ? e.message : 'The save could not be verified. Refresh this review to check whether it completed.'); } }
     finally { if (token === epoch.current) { submitting.current = false; setBusy(false); } }

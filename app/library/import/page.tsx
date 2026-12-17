@@ -34,6 +34,7 @@ export default function ImportPage() {
 
   const handleFileSelect = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const selectedFile = event.target.files?.[0];
+    event.target.value = "";
     if (!selectedFile) return;
 
     setFile(selectedFile);
@@ -89,6 +90,7 @@ export default function ImportPage() {
 
       const data = await response.json();
       setResult(data.result);
+      setFile(null); setPreview(null); setMapping({}); setError(null);
       setStep("complete");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Import failed");

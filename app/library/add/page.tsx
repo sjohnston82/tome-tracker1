@@ -14,20 +14,22 @@ interface DuplicateMatch {
 
 import { usePreferences } from "@/lib/preferences";
 
+const emptyForm = {
+  title: "",
+  authorName: "",
+  isbn13: "",
+  publisher: "",
+  publicationYear: "",
+  seriesName: "",
+  seriesNumber: "",
+  tags: "",
+  genres: "",
+};
+
 export default function ManualAddPage() {
   const { preferences } = usePreferences();
   const router = useRouter();
-  const [form, setForm] = useState({
-    title: "",
-    authorName: "",
-    isbn13: "",
-    publisher: "",
-    publicationYear: "",
-    seriesName: "",
-    seriesNumber: "",
-    tags: "",
-    genres: "",
-  });
+  const [form, setForm] = useState(emptyForm);
   const [checking, setChecking] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -101,6 +103,8 @@ export default function ManualAddPage() {
         setError(data.message || "Failed to add book");
         return;
       }
+      setForm(emptyForm);
+      setMatches([]);
       router.push(`/library/book/${data.book.id}`);
     } catch {
       setError("Network error");
