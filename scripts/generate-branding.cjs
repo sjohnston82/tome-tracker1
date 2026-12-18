@@ -13,7 +13,8 @@ async function main() {
     // Keep old bookmarked icon URLs visually consistent, too.
     await fs.writeFile(path.join(root, `public/icons/icon-${size}.png`), png);
   }
-  await sharp(source).resize(512, 512).png().toFile(path.join(root, 'public/icons/tome-maskable-v2-512.png'));
+  // Preserve the full-size book in regular icons; inset the whole composition only for OS masks.
+  await sharp(source).resize(430, 430).extend({ top: 41, bottom: 41, left: 41, right: 41, background: '#315d49' }).png().toFile(path.join(root, 'public/icons/tome-maskable-v2-512.png'));
   await sharp(source).resize(180, 180).png().toFile(path.join(root, 'public/icons/tome-apple-v2-180.png'));
   // ICO directory containing PNG entries, supported by modern browsers and Windows.
   const sizes = [16, 32, 48];

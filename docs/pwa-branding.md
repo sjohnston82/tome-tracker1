@@ -1,6 +1,6 @@
 # PWA identity and loading
 
-The editable app-icon source is `public/icons/tome-app-icon.svg`, with TOME above the book and TRACKER below. The compact header/loading mark is `public/icons/tome-mark.svg`: a cream open book and muted gold bookmark on forest green, using the app palette. The same mark is used in the navigation and real library/route loading states.
+The editable app-icon source is `public/icons/tome-app-icon.svg`, with TOME above the book and TRACKER below. The lettering is centered horizontally and within the free space above/below the original-size book. The adaptive variant insets the entire composition to keep the text safe from Android masks. The compact header/loading mark is `public/icons/tome-mark.svg`: a cream open book and muted gold bookmark on forest green, using the app palette. The same mark is used in the navigation and real library/route loading states.
 
 Run `npm run generate:branding` after editing either SVG. This regenerates committed 192/512px icons, the 512px maskable variant, the 180px Apple touch icon, legacy icon URLs, and the multi-frame favicon. No remote image service or new package is needed.
 
