@@ -14,7 +14,17 @@ async function main() {
     await fs.writeFile(path.join(root, `public/icons/icon-${size}.png`), png);
   }
   // Preserve the full-size book in regular icons; inset the whole composition only for OS masks.
-  await sharp(source).resize(430, 430).extend({ top: 41, bottom: 41, left: 41, right: 41, background: '#315d49' }).png().toFile(path.join(root, 'public/icons/tome-maskable-v2-512.png'));
+  const { data, info } = await sharp(source).resize(512, 512).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  let outermostPixel = 0;
+  for (let y = 0; y < info.height; y++) for (let x = 0; x < info.width; x++) {
+    const pixel = (y * info.width + x) * 4;
+    if (data[pixel] !== 49 || data[pixel + 1] !== 93 || data[pixel + 2] !== 73) {
+      outermostPixel = Math.max(outermostPixel, Math.hypot(x - 256, y - 256));
+    }
+  }
+  const safeSize = Math.min(512, Math.floor(512 * 202 / outermostPixel));
+  const before = Math.floor((512 - safeSize) / 2), after = 512 - safeSize - before;
+  await sharp(source).resize(safeSize, safeSize).extend({ top: before, bottom: after, left: before, right: after, background: '#315d49' }).png().toFile(path.join(root, 'public/icons/tome-maskable-v2-512.png'));
   await sharp(source).resize(180, 180).png().toFile(path.join(root, 'public/icons/tome-apple-v2-180.png'));
   // ICO directory containing PNG entries, supported by modern browsers and Windows.
   const sizes = [16, 32, 48];
