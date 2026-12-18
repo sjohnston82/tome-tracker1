@@ -1,11 +1,12 @@
 import { z } from "zod";
 
-// Password: min 12 chars, at least 1 number, 1 symbol
+export const PASSWORD_MIN_LENGTH = 8;
+export const PASSWORD_REQUIREMENTS = "Use at least 8 characters, including a special character.";
+
 export const passwordSchema = z
   .string()
-  .min(12, "Password must be at least 12 characters")
-  .regex(/[0-9]/, "Password must contain at least one number")
-  .regex(/[^a-zA-Z0-9]/, "Password must contain at least one symbol");
+  .min(PASSWORD_MIN_LENGTH, "Password must be at least 8 characters")
+  .regex(/[^\p{L}\p{N}\s]/u, "Password must contain at least one special character");
 
 export const emailSchema = z
   .string()

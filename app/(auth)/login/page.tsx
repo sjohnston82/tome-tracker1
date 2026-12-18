@@ -41,6 +41,7 @@ export default function LoginPage() {
         <Input
           label="Password"
           type="password"
+          autoComplete="current-password"
           value={password}
           onChange={(event) => setPassword(event.target.value)}
           required

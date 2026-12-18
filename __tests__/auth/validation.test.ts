@@ -3,6 +3,7 @@ import {
   passwordSchema,
   emailSchema,
   registerSchema,
+  loginSchema,
 } from "@/lib/auth/validation";
 
 describe("Validation schemas", () => {
@@ -13,20 +14,33 @@ describe("Validation schemas", () => {
       expect(passwordSchema.safeParse("Complex#Pass1234").success).toBe(true);
     });
 
+    it('accepts eight characters plus a special character, without requiring a number', () => {
+      expect(passwordSchema.safeParse('Abcdefg!').success).toBe(true);
+      expect(passwordSchema.safeParse('abcdefg!').success).toBe(true);
+      expect(passwordSchema.safeParse('1234567!').success).toBe(true);
+      expect(passwordSchema.safeParse('Abcdef!').success).toBe(false);
+      expect(passwordSchema.safeParse('Abcdefg ').success).toBe(false);
+      expect(passwordSchema.safeParse('abcdefgh').success).toBe(false);
+    });
+
     it("rejects short passwords", () => {
       const result = passwordSchema.safeParse("Short1!");
       expect(result.success).toBe(false);
     });
 
-    it("rejects passwords without numbers", () => {
+    it("accepts passwords without numbers", () => {
       const result = passwordSchema.safeParse("NoNumbersHere!");
-      expect(result.success).toBe(false);
+      expect(result.success).toBe(true);
     });
 
     it("rejects passwords without symbols", () => {
       const result = passwordSchema.safeParse("NoSymbolsHere123");
       expect(result.success).toBe(false);
     });
+  });
+
+  it('continues accepting existing login credentials without applying new-password rules', () => {
+    expect(loginSchema.safeParse({ email: 'reader@example.test', password: 'legacy' }).success).toBe(true);
   });
 
   describe("emailSchema", () => {

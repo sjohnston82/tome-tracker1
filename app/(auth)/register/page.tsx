@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useAuth } from "@/lib/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { passwordSchema, PASSWORD_MIN_LENGTH, PASSWORD_REQUIREMENTS } from "@/lib/auth/validation";
 
 export default function RegisterPage() {
   const { register, loading, error } = useAuth();
@@ -20,16 +21,9 @@ export default function RegisterPage() {
       setValidationError("Passwords do not match");
       return;
     }
-    if (password.length < 12) {
-      setValidationError("Password must be at least 12 characters");
-      return;
-    }
-    if (!/[0-9]/.test(password)) {
-      setValidationError("Password must contain a number");
-      return;
-    }
-    if (!/[^a-zA-Z0-9]/.test(password)) {
-      setValidationError("Password must contain a symbol");
+    const validation = passwordSchema.safeParse(password);
+    if (!validation.success) {
+      setValidationError(validation.error.issues[0].message);
       return;
     }
     if (await register(email, password)) { setEmail(''); setPassword(''); setConfirmPassword(''); }
@@ -59,6 +53,8 @@ export default function RegisterPage() {
         <Input
           label="Password"
           type="password"
+          minLength={PASSWORD_MIN_LENGTH}
+          autoComplete="new-password"
           value={password}
           onChange={(event) => setPassword(event.target.value)}
           required
@@ -66,12 +62,13 @@ export default function RegisterPage() {
         <Input
           label="Confirm Password"
           type="password"
+          autoComplete="new-password"
           value={confirmPassword}
           onChange={(event) => setConfirmPassword(event.target.value)}
           required
         />
         <p className="text-xs text-gray-500">
-          Password: 12+ chars, 1 number, 1 symbol
+          {PASSWORD_REQUIREMENTS}
         </p>
         <Button type="submit" className="w-full" loading={loading}>
           Create account

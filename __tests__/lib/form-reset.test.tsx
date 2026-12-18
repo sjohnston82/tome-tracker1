@@ -58,4 +58,18 @@ describe('successful form resets', () => {
     await waitFor(() => expect(value('New password')).toBe(''))
     expect(value('Confirm new password')).toBe('')
   })
+  it('accepts the same eight-character password in signup and reset', async () => {
+    mocks.register.mockResolvedValue(false)
+    const view = render(<RegisterPage />)
+    enter('Email', 'reader@example.test'); enter('Password', 'Abcdefg!'); enter('Confirm Password', 'Abcdefg!'); submit()
+    await waitFor(() => expect(mocks.register).toHaveBeenCalledWith('reader@example.test', 'Abcdefg!'))
+    view.unmount()
+    const fetcher = vi.fn().mockResolvedValue({ ok: true, json: async () => ({}) })
+    vi.stubGlobal('fetch', fetcher)
+    render(<ResetPasswordPage />)
+    enter('New password', 'Abcdefg!'); enter('Confirm new password', 'Abcdefg!'); submit()
+    await waitFor(() => expect(fetcher).toHaveBeenCalledOnce())
+    expect(JSON.parse(fetcher.mock.calls[0][1].body).password).toBe('Abcdefg!')
+  })
+
 })
