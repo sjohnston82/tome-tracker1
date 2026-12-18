@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, Lora } from "next/font/google";
+import { HomeScreenNotice } from "@/components/layout/home-screen-notice";
 import { Header } from "@/components/layout/header";
 import { MobileNav } from "@/components/layout/mobile-nav";
 import { OfflineBanner } from "@/components/offline/offline-banner";
@@ -55,7 +56,7 @@ export default async function RootLayout({
         <PreferencesProvider>
         <OfflineBanner />
         <Header user={user} />
-        <main className={`app-main min-h-screen ${user ? 'pb-28 lg:pb-12' : 'pb-12'}`}>{children}</main>
+        <main className={`app-main min-h-screen ${user ? 'pb-28 lg:pb-12' : 'pb-12'}`}><HomeScreenNotice />{children}</main>
         {user && <MobileNav />}
         </PreferencesProvider></CacheOwnerProvider></ThemeProvider>
       </body>

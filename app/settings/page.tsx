@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTheme } from "@/lib/hooks/useTheme";
 import { useOfflineLibrary } from "@/lib/hooks/useOfflineLibrary";
@@ -119,6 +120,7 @@ export default function SettingsPage() {
           </div>
         </section>
 
+        <section className="bg-white dark:bg-gray-800 rounded-lg p-6 space-y-3"><h2 className="font-medium text-lg">Home screen app</h2><p>Tome Tracker is designed to be installed and launched from its home-screen icon.</p><Link href="/install" className="inline-block underline text-blue-700 dark:text-blue-300">Installation guide for iPhone, iPad & Android →</Link></section>
         <PreferenceSettings />
         <BackupSettings />
         <OfflineCoverSettings />

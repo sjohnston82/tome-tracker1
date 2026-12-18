@@ -28,6 +28,7 @@ export default function Home() {
           <Link href="/login" className="landing-signin">Already have an account? <span>Sign in</span></Link>
         </div>
         <p className="landing-account-note">Your account keeps your collection saved across devices.</p>
+        <p className="landing-account-note">Designed to be launched from your home screen. <Link href="/install" className="underline">Install on iPhone or Android →</Link></p>
       </div>
       <figure className="landing-illustration" aria-label="Illustration of books and an example wishlist note">
         <div className="landing-books" aria-hidden="true">
