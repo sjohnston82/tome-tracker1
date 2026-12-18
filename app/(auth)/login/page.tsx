@@ -7,11 +7,12 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
 export default function LoginPage() {
-  const { login, loading, error } = useAuth();
+  const { login, loading, error, continuation } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [cacheWarning, setCacheWarning] = useState(false);
-  useEffect(() => { setCacheWarning(new URLSearchParams(window.location.search).get('cacheWarning') === '1'); }, []);
+  const [registered, setRegistered] = useState(false);
+  useEffect(() => { const params = new URLSearchParams(window.location.search); setCacheWarning(params.get('cacheWarning') === '1'); setRegistered(params.get('registered') === '1'); }, []);
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -24,6 +25,8 @@ export default function LoginPage() {
         <h1 className="text-3xl font-bold">Welcome back</h1>
         <p className="text-gray-600 mt-2">Sign in to your library</p>
       </div>
+      {registered && <p role="status" className="rounded-lg bg-green-50 text-green-800 dark:bg-green-950 dark:text-green-200 p-4 text-sm">Your account was created. Sign in with the email and password you just chose.</p>}
+      {continuation && <p role="status" className="rounded-lg bg-green-50 text-green-800 dark:bg-green-950 dark:text-green-200 p-4 text-sm">{continuation.message}{' '}<a href={continuation.href} className="underline font-medium">Continue</a></p>}
       <form onSubmit={handleSubmit} className="space-y-6">
         {cacheWarning && <p role="alert" className="text-sm text-amber-700">Your account action completed, but some offline files could not be cleared on this device. You can remove them using your browser’s site-data controls.</p>}
         {error && (

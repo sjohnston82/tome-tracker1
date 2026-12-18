@@ -27,7 +27,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Create user
+    // Persist the account once; a later session failure does not undo creation.
     const user = await prisma.user.create({
       data: {
         email,
@@ -35,15 +35,18 @@ export async function POST(request: NextRequest) {
       },
     });
 
-    // Create session
-    await createSession({
-      id: user.id,
-      email: user.email,
-      role: user.role,
-    });
+    let authenticated = true;
+    try {
+      await createSession({ id: user.id, email: user.email, role: user.role });
+    } catch {
+      authenticated = false;
+      console.error("Account created, but automatic sign-in could not establish a session.");
+    }
 
     return successResponse(
       {
+        authenticated,
+        ...(authenticated ? {} : { message: "Your account was created. Please sign in to continue." }),
         user: {
           id: user.id,
           email: user.email,
@@ -53,6 +56,10 @@ export async function POST(request: NextRequest) {
       201
     );
   } catch (error) {
+    // A competing request may claim the same email after our initial lookup.
+    if (typeof error === 'object' && error !== null && 'code' in error && error.code === 'P2002') {
+      return errorResponse("EMAIL_EXISTS", "An account with this email already exists. Please sign in.", 409);
+    }
     return handleApiError(error);
   }
 }

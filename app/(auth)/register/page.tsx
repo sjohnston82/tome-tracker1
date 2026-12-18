@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { passwordSchema, PASSWORD_MIN_LENGTH, PASSWORD_REQUIREMENTS } from "@/lib/auth/validation";
 
 export default function RegisterPage() {
-  const { register, loading, error } = useAuth();
+  const { register, loading, error, continuation } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -37,6 +37,7 @@ export default function RegisterPage() {
           Start building your personal library
         </p>
       </div>
+      {continuation && <p role="status" className="rounded-lg bg-green-50 text-green-800 dark:bg-green-950 dark:text-green-200 p-4 text-sm">{continuation.message}{' '}<a href={continuation.href} className="underline font-medium">Continue</a></p>}
       <form onSubmit={handleSubmit} className="space-y-6">
         {(validationError || error) && (
           <div className="bg-red-50 text-red-600 p-4 rounded-lg text-sm">

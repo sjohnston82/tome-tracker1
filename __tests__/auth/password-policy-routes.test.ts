@@ -34,3 +34,30 @@ describe.each(paths)('%s password policy', flow => {
     expect(mocks.hash).not.toHaveBeenCalled(); expect(mocks.transaction).not.toHaveBeenCalled(); expect(mocks.createUser).not.toHaveBeenCalled();
   });
 });
+
+describe('registration outcome reporting', () => {
+  it('reports a persisted account even when automatic session creation fails', async () => {
+    mocks.session.mockRejectedValue(new Error('Session unavailable'));
+    const response = await invoke('register', 'Abcdefg!');
+    expect(response.status).toBe(201);
+    expect(await response.json()).toEqual({ authenticated: false, message: 'Your account was created. Please sign in to continue.', user: { id: user.id, email: user.email, role: user.role } });
+    expect(mocks.createUser).toHaveBeenCalledOnce(); expect(mocks.session).toHaveBeenCalledOnce();
+  });
+  it('reports a concurrent duplicate consistently without issuing a session', async () => {
+    mocks.createUser.mockRejectedValue({ code: 'P2002', meta: { target: ['email'] } });
+    const response = await invoke('register', 'Abcdefg!');
+    expect(response.status).toBe(409); expect((await response.json()).error_code).toBe('EMAIL_EXISTS');
+    expect(mocks.session).not.toHaveBeenCalled();
+  });
+  it('does not claim creation when persistence fails', async () => {
+    mocks.createUser.mockRejectedValue(new Error('Database unavailable'));
+    const response = await invoke('register', 'Abcdefg!');
+    expect(response.status).toBe(500); expect((await response.json()).error_code).toBe('INTERNAL_ERROR');
+    expect(mocks.session).not.toHaveBeenCalled();
+  });
+  it('rejects an existing email before creating or authenticating any account', async () => {
+    mocks.findUser.mockResolvedValue(user);
+    expect((await invoke('register', 'Abcdefg!')).status).toBe(409);
+    expect(mocks.createUser).not.toHaveBeenCalled(); expect(mocks.session).not.toHaveBeenCalled();
+  });
+});
