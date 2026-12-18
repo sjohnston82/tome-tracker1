@@ -7,8 +7,8 @@
     <path d="M286 173v82l17-11 17 11v-89" fill="#bc9b60" stroke="#bc9b60" stroke-width="4"/>
     <path d="M127 350c49-6 91 1 129 23 38-22 80-29 129-23" fill="none" stroke-width="6"/>
   </g>
-  <g fill="#f6f3ec" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif">
-    <text x="256.5" y="101" font-size="56" letter-spacing="6">TOME</text>
-    <text x="255.5" y="463.5" font-size="56" letter-spacing="6">TRACKER</text>
+  <g fill="#f6f3ec" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-weight="700">
+    <text x="256.5" y="100.5" font-size="56" letter-spacing="6">TOME</text>
+    <text x="255" y="463.5" font-size="56" letter-spacing="6">TRACKER</text>
   </g>
 </svg>
