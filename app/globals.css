@@ -255,6 +255,7 @@ h2 { letter-spacing: -.025em; }
 @media (max-width: 639px) { .home-screen-notice { margin-left: 1rem; margin-right: 1rem; } .install-guide-grid { grid-template-columns: 1fr; } .install-intro { align-items: start; padding: 1.2rem; gap: 1rem; } .install-intro img { width: 56px; height: 56px; } .install-guide-card { padding: 1.25rem; } }
 
 .shopping-entry { display: inline-flex; align-items: center; justify-content: center; min-height: 2.5rem; padding: .5rem 1rem; border-radius: .7rem; background: var(--accent-soft); color: var(--accent); font-size: .8rem; font-weight: 600; margin-top: .5rem; }
+.collection-heading .shopping-entry { min-height: 0; margin-top: 0; padding: .5rem .875rem; font-size: .875rem; line-height: 1.25rem; }
 .shopping-readiness, .shopping-check, .shopping-review { padding: 1.35rem; border: 1px solid var(--line); border-radius: 1rem; background: var(--surface); }
 .shopping-readiness { display: grid; gap: 1rem; background: var(--accent-soft); }
 .shopping-page h2 { font-size: 1.35rem; }
