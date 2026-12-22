@@ -1,16 +1,20 @@
 "use client";
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
+import { GENRES, DEFAULT_GENRES, MIN_RATING, MIN_RATINGS, type GenreId } from '@/lib/recommendations/genres';
+import { ReferenceCover } from '@/components/series/reference-cover';
 import { BookCover } from '@/components/library/book-cover';
 import { Button } from '@/components/ui/button';
 import { useCacheOwner } from '@/lib/offline/owner';
 import type { Recommendation } from '@/lib/recommendations/model';
-type Result = { suggestions: Recommendation[]; warning: string | null; hasLibrary: boolean };
+type Result = { suggestions: Recommendation[]; warning: string | null; hasLibrary: boolean; missingGenres?: string[] };
 export default function RecommendationsPage() {
   const owner = useCacheOwner();
   const [state, setState] = useState<{ owner: string; data: Result } | null>(null);
   const [loading, setLoading] = useState(false), [error, setError] = useState(''), [message, setMessage] = useState('');
   const [saving, setSaving] = useState(''), [added, setAdded] = useState<Set<string>>(new Set()), [online, setOnline] = useState(true), [revision, setRevision] = useState(0);
+  const [genres, setGenres] = useState<GenreId[]>([...DEFAULT_GENRES]), [applied, setApplied] = useState<GenreId[]>([...DEFAULT_GENRES]);
+  const genreKey = applied.join(',');
   const lifetime = useRef<AbortController | null>(null), locked = useRef(false);
   useEffect(() => {
     const controller = new AbortController(); lifetime.current = controller; locked.current = false;
@@ -20,16 +24,17 @@ export default function RecommendationsPage() {
     if (owner) void (async () => {
       try {
         if (!navigator.onLine) throw new Error('Connect to the internet to find book suggestions. Your saved shopping list is still available.');
-        const response = await fetch('/api/recommendations', { cache: 'no-store', signal: controller.signal });
+        const response = await fetch(`/api/recommendations?${new URLSearchParams(applied.map(id => ['genre', id]))}`, { cache: 'no-store', signal: controller.signal });
         const data = await response.json();
         if (!response.ok) throw new Error(response.status === 401 ? 'Sign in again to see suggestions.' : data.message || 'Could not load suggestions.');
+        if (data.userId !== owner) throw new Error('The suggestions response belongs to a different account. Refresh and sign in again.');
         if (!Array.isArray(data.suggestions)) throw new Error('The suggestions response was incomplete.');
         if (!controller.signal.aborted) setState({ owner, data });
       } catch (cause) { if (!controller.signal.aborted) setError(cause instanceof Error ? cause.message : 'Could not load suggestions.'); }
       finally { if (!controller.signal.aborted) setLoading(false); }
     })();
     return () => { controller.abort(); window.removeEventListener('online', connection); window.removeEventListener('offline', connection); };
-  }, [owner, revision]);
+  }, [owner, revision, genreKey]);
   const result = state?.owner === owner ? state.data : null;
   async function save(item: Recommendation) {
     const signal = lifetime.current?.signal;
@@ -44,14 +49,20 @@ export default function RecommendationsPage() {
     } catch (cause) { if (!signal?.aborted) setError(cause instanceof Error ? cause.message : 'Could not save.'); }
     finally { if (!signal?.aborted) { locked.current = false; setSaving(''); } }
   }
-  return <div className="max-w-6xl mx-auto px-5 sm:px-8 py-6 space-y-6"><header className="page-heading"><p className="page-kicker">The next good read</p><h1>Find your next book</h1><p className="page-subtitle">A few ideas from your series and authors on your shelves. Reading a book does not mean you liked it; these are starting points to explore.</p><div className="flex flex-wrap gap-5 mt-4"><Link href="/wishlist" className="underline">Your wishlist</Link><Link href="/shopping" className="underline">Shopping mode</Link></div></header>
+  return <div className="max-w-6xl mx-auto px-5 sm:px-8 py-6 space-y-6"><header className="page-heading"><p className="page-kicker">The next good read</p><h1>Find your next book</h1><p className="page-subtitle">Highly rated discoveries across your chosen genres, plus the first missing books in a few of your series. Every pick explains why it is here.</p><div className="flex flex-wrap gap-5 mt-4"><Link href="/wishlist" className="underline">Your wishlist</Link><Link href="/shopping" className="underline">Shopping mode</Link></div></header>
     {!owner ? <p><Link href="/login?redirect=%2Frecommendations" className="underline">Sign in for personal suggestions.</Link></p> : <>
       {error && <p role="alert">{error}</p>}{message && <p role="status" className="shopping-readiness">{message}</p>}
       {result?.warning && <p role="status">{result.warning}</p>}
-      <Button variant="secondary" disabled={!online || loading || !!saving} onClick={() => setRevision(value => value + 1)}>Refresh suggestions</Button>
+      <fieldset className="shopping-readiness"><legend className="font-semibold px-2">Genres to explore</legend><p className="text-sm">Choose one to four genres. Discovery picks need at least {MIN_RATING}/5 from {MIN_RATINGS} Open Library readers. Refresh for another random mix; small pools may repeat.</p><div className="flex flex-wrap gap-x-6 gap-y-3">{GENRES.map(genre => <label className="inline-flex gap-2 items-center text-sm" key={genre.id}><input type="checkbox" checked={genres.includes(genre.id)} disabled={!!saving || loading || (!genres.includes(genre.id) && genres.length >= 4)} onChange={event => setGenres(previous => event.target.checked ? [...previous, genre.id] : previous.filter(id => id !== genre.id))} />{genre.name}</label>)}</div>
+        <Button variant="secondary" disabled={!online || loading || !!saving || !genres.length} onClick={() => { setApplied([...genres]); setRevision(value => value + 1); }}>Refresh suggestions</Button>
+      </fieldset>
       {loading && <p role="status">Finding a few books for you…</p>}
-      {result && !result.suggestions.length && <p>{result.hasLibrary ? 'No new matches right now. Try adding more authors to your library, or search for a book in your wishlist.' : 'Add books to your library to get personal suggestions. You can also search for books directly in your wishlist.'}</p>}
-      {result && <ul className="shopping-grid">{result.suggestions.map(item => <li className="shopping-card" key={item.id}><BookCover url={item.coverUrl} title={item.title} shelf /><div className="space-y-2 min-w-0"><h2 className="text-lg">{item.title}</h2><p>{item.authorName}</p><p className="shopping-note">{item.reason}</p><p className="text-xs text-gray-500">{item.source === 'catalog' ? 'Your series catalog' : 'Open Library'}{item.publicationYear ? ` · ${item.publicationYear}` : ' · Publication year unknown'}</p>{item.sourceUrl && <a href={item.sourceUrl} target="_blank" rel="noopener noreferrer" className="text-xs underline">Book details</a>}<p className="text-xs text-gray-500">Check the edition before buying.</p><Button size="sm" disabled={!online || !!saving || added.has(item.id)} onClick={() => void save(item)}>{added.has(item.id) ? 'On your wishlist' : saving === item.id ? 'Adding…' : 'Add to wishlist'}</Button></div></li>)}</ul>}
+      {result?.missingGenres && result.missingGenres.length > 0 && <p className="text-sm text-gray-500">No eligible new picks for {result.missingGenres.join(', ')} this time. The rating and ownership checks stay in place; try other genres or refresh later.</p>}
+      {result && !result.suggestions.length && <p>No new matches right now. Try different genres, review your series catalog, or search directly in your wishlist.</p>}
+      {result && ([{ kind: 'genre', title: 'Discover by genre' }, { kind: 'series', title: 'Next missing in your series' }, { kind: 'author', title: 'From your authors' }] as const).map(group => {
+        const items = result.suggestions.filter(item => (item.kind ?? 'author') === group.kind);
+        return items.length ? <section key={group.kind} aria-label={group.title} className="space-y-4"><h2 className="text-2xl">{group.title}</h2><ul className="shopping-grid">{items.map(item => <li className="shopping-card" key={item.id}>{item.workId ? <ReferenceCover workId={item.workId} title={item.title} author={item.authorName} savedUrl={item.coverUrl} allowReference={online} onResolved={url => { if (url) setState(previous => previous?.owner === owner ? { ...previous, data: { ...previous.data, suggestions: previous.data.suggestions.map(row => row.id === item.id ? { ...row, coverUrl: url } : row) } } : previous); }} /> : <BookCover url={item.coverUrl} title={item.title} shelf />}<div className="space-y-2 min-w-0">{item.genre && <p className="text-xs font-semibold">{item.genre}</p>}<h3 className="text-lg">{item.title}</h3><p>{item.authorName}</p>{item.rating && <p className="text-xs font-semibold">{item.rating.average.toFixed(2)}/5 · {item.rating.count.toLocaleString()} Open Library ratings</p>}<div className="shopping-note"><strong>Why this pick</strong><p>{item.reason}</p></div><p className="text-xs text-gray-500">{item.source === 'catalog' ? 'Your series catalog' : 'Open Library'}{item.publicationYear ? ` · ${item.publicationYear}` : ' · Publication year unknown'}</p>{item.sourceUrl && <a href={item.sourceUrl} target="_blank" rel="noopener noreferrer" className="text-xs underline">Book details</a>}<p className="text-xs text-gray-500">Check the edition before buying.</p><Button size="sm" disabled={!online || !!saving || added.has(item.id)} onClick={() => void save(item)}>{added.has(item.id) ? 'On your wishlist' : saving === item.id ? 'Adding…' : 'Add to wishlist'}</Button></div></li>)}</ul></section> : null;
+      })}
     </>}
   </div>;
 }
