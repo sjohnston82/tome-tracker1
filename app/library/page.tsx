@@ -57,7 +57,8 @@ export default function LibraryPage() {
             </p>
           )}
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
+          <Link href="/shopping" className="shopping-entry">Shopping mode</Link>
           <Button onClick={() => router.push("/scan")} size="sm">
             <Icon name="scan" width="16" height="16" /> Scan
           </Button>

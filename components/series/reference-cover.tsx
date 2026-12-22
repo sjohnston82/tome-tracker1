@@ -32,9 +32,10 @@ function lookup(key: string, id: string, wanted: () => boolean): Promise<string 
   pending.set(key, task);
   return task;
 }
-export function ReferenceCover({ workId, title, author, savedUrl, allowReference }: { workId: string; title: string; author: string; savedUrl: string | null; allowReference: boolean }) {
+export function ReferenceCover({ workId, title, author, savedUrl, allowReference, onResolved }: { workId: string; title: string; author: string; savedUrl: string | null; allowReference: boolean; onResolved?: (url: string | null) => void }) {
   const owner = useCacheOwner(), { preferences, ready } = usePreferences();
   const element = useRef<HTMLDivElement>(null);
+  const resolved = useRef(onResolved); resolved.current = onResolved;
   const [reference, setReference] = useState<{ key: string; url: string | null } | null>(null);
   const [failed, setFailed] = useState(false);
   const key = `${owner}:${workId}:${title}:${author}`;
@@ -43,7 +44,7 @@ export function ReferenceCover({ workId, title, author, savedUrl, allowReference
     if (savedUrl || !allowReference || !owner || !ready || !preferences.autoCovers) return;
     const load = () => {
       observer?.disconnect(); setFailed(false);
-      lookup(key, workId, () => active).then(url => { if (active) setReference({ key, url }); }).catch(() => { if (active) setFailed(true); });
+      lookup(key, workId, () => active).then(url => { if (active) { setReference({ key, url }); resolved.current?.(url); } }).catch(() => { if (active) setFailed(true); });
     };
     const observer = typeof IntersectionObserver === 'undefined' ? null : new IntersectionObserver(entries => { if (entries.some(entry => entry.isIntersecting)) load(); }, { rootMargin: '160px' });
     if (observer && element.current) observer.observe(element.current); else load();

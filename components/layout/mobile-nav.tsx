@@ -12,5 +12,6 @@ const items: { href: string; label: string; icon: IconName }[] = [
 ];
 export function MobileNav() {
   const pathname = usePathname();
-  return <nav aria-label="Mobile navigation" className="mobile-nav fixed bottom-0 left-0 right-0 lg:hidden z-50"><div className="max-w-xl mx-auto grid grid-cols-6">{items.map(item => <Link key={item.href} href={item.href} aria-current={pathname.startsWith(item.href) ? 'page' : undefined} className={`mobile-nav-link ${pathname.startsWith(item.href) ? 'is-current' : ''}`}><span className="mobile-nav-icon"><Icon name={item.icon} /></span><span>{item.label}</span></Link>)}</div></nav>;
+  const selected = (href: string) => pathname.startsWith(href) || (href === '/wishlist' && pathname.startsWith('/shopping'));
+  return <nav aria-label="Mobile navigation" className="mobile-nav fixed bottom-0 left-0 right-0 lg:hidden z-50"><div className="max-w-xl mx-auto grid grid-cols-6">{items.map(item => <Link key={item.href} href={item.href} aria-current={selected(item.href) ? 'page' : undefined} className={`mobile-nav-link ${selected(item.href) ? 'is-current' : ''}`}><span className="mobile-nav-icon"><Icon name={item.icon} /></span><span>{item.label}</span></Link>)}</div></nav>;
 }

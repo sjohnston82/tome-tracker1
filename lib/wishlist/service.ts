@@ -1,3 +1,4 @@
+import type { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/db';
 import { retryTransaction } from '@/lib/transaction-retry';
 import { wishlistIdentity, type WishlistInput } from './validation';
@@ -44,7 +45,9 @@ export async function removeWishlist(userId: string, id: string, version: number
   }
 }
 export async function purchaseWishlist(userId: string, id: string, version: number, input: WishlistInput) {
-  return retryTransaction(() => prisma.$transaction(async tx => {
+  return retryTransaction(() => prisma.$transaction(tx => purchaseWishlistInTransaction(tx, userId, id, version, input), { isolationLevel: 'Serializable' }));
+}
+export async function purchaseWishlistInTransaction(tx: Prisma.TransactionClient, userId: string, id: string, version: number, input: WishlistInput, workId: string | null = null) {
     const importKey = `wishlist:${id}`;
     const previous = await tx.book.findUnique({ where: { userId_importKey: { userId, importKey } } });
     if (previous) return previous;
@@ -53,9 +56,9 @@ export async function purchaseWishlist(userId: string, id: string, version: numb
     if (item.version !== version) throw new WishlistError('This item changed elsewhere. Refresh before adding your copy.');
     const books = await tx.book.findMany({ where: { userId }, include: { author: true } });
     if (books.some(book => (input.isbn13 && book.isbn13 === input.isbn13) || wishlistIdentity(book.title, book.author.name) === wishlistIdentity(input.title, input.authorName))) throw new WishlistError('A matching book is already in your library. Review it before adding another copy.');
+    if (workId && !await tx.work.findFirst({ where: { id: workId, userId }, select: { id: true } })) throw new WishlistError('The linked work is no longer available. Refresh shopping mode.');
     const author = await tx.author.upsert({ where: { userId_name: { userId, name: input.authorName } }, update: {}, create: { userId, name: input.authorName } });
-    const book = await tx.book.create({ data: { userId, authorId: author.id, title: input.title, isbn13: input.isbn13, coverUrl: input.coverUrl, coverLocked: !!input.coverUrl, publicationYear: input.publicationYear, source: 'MANUAL', readingStatus: 'UNREAD', importKey } });
+    const book = await tx.book.create({ data: { userId, workId, authorId: author.id, title: input.title, isbn13: input.isbn13, coverUrl: input.coverUrl, coverLocked: !!input.coverUrl, publicationYear: input.publicationYear, source: 'MANUAL', readingStatus: 'UNREAD', importKey } });
     await tx.wishlistItem.delete({ where: { id, userId } });
     return book;
-  }, { isolationLevel: 'Serializable' }));
 }

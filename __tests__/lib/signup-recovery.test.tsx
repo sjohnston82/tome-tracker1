@@ -56,7 +56,7 @@ describe('signup recovery', () => {
     fireEvent.change(screen.getByLabelText('Password'), { target: { value: password } });
     fireEvent.change(screen.getByLabelText('Confirm Password'), { target: { value: password } });
     fireEvent.submit(screen.getByRole('button', { name: 'Create account' }).closest('form')!);
-    const link = await screen.findByRole('link', { name: 'Continue', exact: true });
+    const link = await screen.findByRole('link', { name: /^Continue$/ });
     expect(link.getAttribute('href')).toBe('/library'); expect(screen.getByRole('status').textContent).toMatch(/account was created/);
     expect((screen.getByLabelText('Password') as HTMLInputElement).value).toBe(''); expect(fetcher).toHaveBeenCalledOnce(); expect(screen.queryByText('Network error')).toBeNull();
   });

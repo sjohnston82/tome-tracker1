@@ -59,6 +59,23 @@ function getDB() {
   return dbPromise;
 }
 
+export async function cacheShoppingData(snapshot: import('@/lib/shopping/model').ShoppingSnapshot, userId: string, revision = generation) {
+  const db = await getDB();
+  if (revision !== generation || snapshot.userId !== userId) return false;
+  await db.put('metadata', { key: `shopping:${userId}`, value: JSON.stringify(snapshot), updatedAt: new Date().toISOString() });
+  return true;
+}
+export async function invalidateShoppingCache(userId: string) {
+  const db = await getDB();
+  await db.delete('metadata', `shopping:${userId}`);
+}
+export async function getCachedShopping(userId: string | null): Promise<import('@/lib/shopping/model').SavedShopping | null> {
+  if (!userId) return null;
+  const db = await getDB(), row = await db.get('metadata', `shopping:${userId}`);
+  if (!row) return null;
+  try { const snapshot = JSON.parse(row.value) as import('@/lib/shopping/model').ShoppingSnapshot; return snapshot.userId === userId && Array.isArray(snapshot.items) && Array.isArray(snapshot.books) && typeof snapshot.syncedAt === 'string' && Number.isFinite(Date.parse(snapshot.syncedAt)) ? { snapshot, savedAt: row.updatedAt } : null; } catch { return null; }
+}
+
 export async function cacheWishlistData(items: import('@/lib/wishlist/validation').WishlistItem[], userId: string, revision = generation) {
   const db = await getDB();
   if (revision !== generation) return false;

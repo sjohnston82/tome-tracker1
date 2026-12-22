@@ -253,3 +253,20 @@ h2 { letter-spacing: -.025em; }
 .install-guide-card li { padding-left: .3rem; margin-bottom: 1rem; line-height: 1.65; }
 .install-guide-card a { color: var(--accent); text-underline-offset: 3px; }
 @media (max-width: 639px) { .home-screen-notice { margin-left: 1rem; margin-right: 1rem; } .install-guide-grid { grid-template-columns: 1fr; } .install-intro { align-items: start; padding: 1.2rem; gap: 1rem; } .install-intro img { width: 56px; height: 56px; } .install-guide-card { padding: 1.25rem; } }
+
+.shopping-entry { display: inline-flex; align-items: center; justify-content: center; min-height: 2.5rem; padding: .5rem 1rem; border-radius: .7rem; background: var(--accent-soft); color: var(--accent); font-size: .8rem; font-weight: 600; margin-top: .5rem; }
+.shopping-readiness, .shopping-check, .shopping-review { padding: 1.35rem; border: 1px solid var(--line); border-radius: 1rem; background: var(--surface); }
+.shopping-readiness { display: grid; gap: 1rem; background: var(--accent-soft); }
+.shopping-page h2 { font-size: 1.35rem; }
+.shopping-readiness p { margin-top: .4rem; line-height: 1.6; }
+.shopping-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+.shopping-card { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 1.1rem; align-items: start; background: var(--surface); border: 1px solid var(--line); border-radius: 1rem; padding: 1.25rem; }
+.shopping-card h3 { font-family: var(--font-editorial), Georgia, serif; font-size: 1.15rem; line-height: 1.3; overflow-wrap: anywhere; }
+.shopping-badge { padding: .2rem .5rem; border-radius: 1rem; background: var(--accent-soft); color: var(--accent); }
+.shopping-note { font-size: .8rem; line-height: 1.5; color: var(--muted); white-space: pre-wrap; overflow-wrap: anywhere; }
+.shopping-empty { border: 1px dashed var(--line); padding: 2rem; border-radius: 1rem; color: var(--muted); }
+.shopping-review { background: var(--accent-soft); }
+@media (max-width: 767px) { .shopping-grid { grid-template-columns: 1fr; } .shopping-card { grid-template-columns: 96px minmax(0, 1fr); padding: 1rem; gap: 1rem; } }
+
+.shopping-check > summary { cursor: pointer; font-family: var(--font-editorial), Georgia, serif; font-size: 1.15rem; }
+.shopping-page .page-heading { margin-bottom: 1.5rem; }
