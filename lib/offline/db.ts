@@ -39,6 +39,10 @@ interface LibraryDB extends DBSchema {
 
 let dbPromise: Promise<IDBPDatabase<LibraryDB>> | null = null;
 let generation = 0;
+function notifyShoppingCacheChange() {
+  if (typeof BroadcastChannel === 'undefined') return;
+  try { const channel = new BroadcastChannel('tome-shopping-cache'); channel.postMessage('changed'); channel.close(); } catch { /* Focus checks remain available. */ }
+}
 export const cacheRevision = () => generation;
 
 function getDB() {
@@ -74,6 +78,27 @@ export async function getCachedShopping(userId: string | null): Promise<import('
   const db = await getDB(), row = await db.get('metadata', `shopping:${userId}`);
   if (!row) return null;
   try { const snapshot = JSON.parse(row.value) as import('@/lib/shopping/model').ShoppingSnapshot; return snapshot.userId === userId && Array.isArray(snapshot.items) && Array.isArray(snapshot.books) && typeof snapshot.syncedAt === 'string' && Number.isFinite(Date.parse(snapshot.syncedAt)) ? { snapshot, savedAt: row.updatedAt } : null; } catch { return null; }
+}
+
+// Only an explicit Save for shopping enables the standalone device copy.
+export async function enableOfflineShopping(userId: string, revision = generation) {
+  const db = await getDB();
+  if (revision !== generation) return false;
+  const tx = db.transaction('metadata', 'readwrite');
+  const saved = await tx.store.get(`shopping:${userId}`);
+  const owner = await tx.store.get('shopping-device-owner');
+  if (!saved || owner?.value !== userId || revision !== generation) { await tx.done; return false; }
+  await tx.store.put({ key: 'shopping-device', value: userId, updatedAt: new Date().toISOString() });
+  await tx.done; return true;
+}
+export async function reconcileOfflineShoppingOwner(userId: string | null) {
+  const db = await getDB(), tx = db.transaction('metadata', 'readwrite');
+  const pointer = await tx.store.get('shopping-device');
+  if (pointer && pointer.value !== userId) await tx.store.delete('shopping-device');
+  if (userId) await tx.store.put({ key: 'shopping-device-owner', value: userId, updatedAt: new Date().toISOString() });
+  else await tx.store.delete('shopping-device-owner');
+  await tx.done;
+  if (pointer && pointer.value !== userId) notifyShoppingCacheChange();
 }
 
 export async function cacheWishlistData(items: import('@/lib/wishlist/validation').WishlistItem[], userId: string, revision = generation) {
@@ -197,5 +222,6 @@ export async function clearCache() {
   await tx.objectStore("metadata").clear();
 
   await tx.done;
+  notifyShoppingCacheChange();
   if (typeof caches !== 'undefined') await Promise.all(['library-sync', 'cover-images', 'google-covers', 'offline-covers'].map(name => caches.delete(name)));
 }

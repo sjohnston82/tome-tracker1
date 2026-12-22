@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, renderHook } from '@testing-library/react'
 import type { ReactNode } from 'react'
 const mocks = vi.hoisted(() => ({ stats: vi.fn(), write: vi.fn(), clear: vi.fn() }))
-vi.mock('@/lib/offline/db', () => ({ getCacheStats: mocks.stats, cacheLibraryData: mocks.write, clearCache: mocks.clear, cacheRevision: () => 7, getCachedLibrary: vi.fn(), searchBooksOffline: vi.fn() }))
+vi.mock('@/lib/offline/db', () => ({ getCacheStats: mocks.stats, cacheLibraryData: mocks.write, clearCache: mocks.clear, cacheRevision: () => 7, reconcileOfflineShoppingOwner: vi.fn().mockResolvedValue(undefined), getCachedLibrary: vi.fn(), searchBooksOffline: vi.fn() }))
 import { useOfflineLibrary } from '@/lib/hooks/useOfflineLibrary'
 import { CacheOwnerProvider } from '@/lib/offline/owner'
 const wrapper = ({ children }: { children: ReactNode }) => <CacheOwnerProvider userId="owner">{children}</CacheOwnerProvider>

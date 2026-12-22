@@ -1,8 +1,9 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useCacheOwner } from '@/lib/offline/owner';
-import { cacheRevision, cacheShoppingData, getCachedShopping, invalidateShoppingCache } from '@/lib/offline/db';
+import { cacheRevision, cacheShoppingData, getCachedShopping, invalidateShoppingCache, reconcileOfflineShoppingOwner } from '@/lib/offline/db';
 import { allowedCoverURL, downloadCovers } from '@/lib/offline/covers';
+import { prepareShoppingLaunch } from './device';
 import { shoppingCoverStatus } from './offline';
 import type { ShoppingItem, ShoppingSnapshot } from './model';
 import type { WishlistInput } from '@/lib/wishlist/validation';
@@ -25,7 +26,7 @@ export function useShopping() {
       if (!navigator.onLine) throw new Error('Offline');
       const response = await fetch('/api/shopping', { cache: 'no-store', signal });
       if (signal?.aborted || run !== sequence.current) return null;
-      if (response.status === 401 || response.status === 403) { denied.current = true; if (!signal?.aborted && run === sequence.current) { setState(null); setCovers(null); setError('Sign in again to view your shopping list.'); } return null; }
+      if (response.status === 401 || response.status === 403) { denied.current = true; void reconcileOfflineShoppingOwner(null).catch(() => {}); if (!signal?.aborted && run === sequence.current) { setState(null); setCovers(null); setError('Sign in again to view your shopping list.'); } return null; }
       const data: ShoppingSnapshot & { message?: string } = await response.json();
       if (!response.ok) throw new Error(data.message || 'Could not refresh shopping mode.');
       if (signal?.aborted || run !== sequence.current) return null;
@@ -84,11 +85,14 @@ export function useShopping() {
     try {
       const fresh = await load(signal);
       if (!fresh || !fresh.stored) throw new Error('The list could not be saved on this device. Check your connection and browser storage, then retry.');
+      if (signal?.aborted) return;
       savedText = true;
+      const canReopen = await prepareShoppingLaunch(owner).catch(() => false);
+      if (signal?.aborted) return;
       await downloadCovers(fresh.snapshot.items.flatMap(item => item.coverUrl ? [item.coverUrl] : []), (done, total) => { if (!signal?.aborted) setMessage(`Saving cover images… ${done}/${total}`); });
       const status = await shoppingCoverStatus(fresh.snapshot.items);
       if (signal?.aborted) return;
-      setCovers(status); setMessage(`Shopping list saved on this device. ${status.saved} of ${status.total} book covers available offline. Books without saved covers still have their titles and authors.`);
+      setCovers(status); setMessage(`Shopping list saved on this device. ${canReopen ? 'Ready to reopen offline.' : 'Offline reopening is not ready yet. Keep this page open; reload online after the app update, then save again.'} ${status.saved} of ${status.total} book covers available offline. Books without saved covers still have their titles and authors.`);
     } catch (cause) { if (!signal?.aborted) { setMessage(savedText ? 'Text list saved. Cover images could not all be prepared.' : ''); setError(cause instanceof Error ? cause.message : 'Could not prepare shopping mode.'); } }
     finally { if (!signal?.aborted) { locked.current = false; setBusy(false); } }
   };

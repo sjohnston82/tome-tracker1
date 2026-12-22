@@ -6,7 +6,15 @@ const withPWAConfig = withPWA({
   register: true,
   skipWaiting: true,
   disable: process.env.NODE_ENV === "development",
+  cacheStartUrl: false,
+  dynamicStartUrl: false,
+  fallbacks: { document: "/offline-shopping.html" },
   runtimeCaching: [
+    {
+      urlPattern: ({ request, url }: { request: Request; url: URL }) => request.mode === "navigate" && url.origin === self.location.origin,
+      handler: "NetworkOnly",
+      options: { cacheName: "page-navigation" },
+    },
     {
       urlPattern: /^https:\/\/covers\.openlibrary\.org\/.*/i,
       handler: "NetworkFirst",

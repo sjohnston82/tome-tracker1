@@ -42,3 +42,13 @@ yarn-error.log*
 __pycache__/
 *.pyc
 next-env.d.ts
+
+# Generated PWA build artifacts
+/public/sw.js
+/public/sw.js.map
+/public/workbox-*.js
+/public/workbox-*.js.map
+/public/worker-*.js
+/public/worker-*.js.map
+/public/fallback-*.js
+/public/fallback-*.js.map
