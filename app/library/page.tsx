@@ -74,7 +74,7 @@ export default function LibraryPage() {
       <section aria-label="Reading progress" className="reading-overview mb-6">
         <div className="flex flex-wrap justify-between gap-2 text-sm mb-3"><strong>{reading.READ} of {stats?.bookCount ?? 0} books read</strong><span>{reading.READING} currently reading · {reading.UNREAD} unread · {reading.UNKNOWN} unknown</span></div>
         <progress aria-label="Owned books read" value={reading.READ} max={stats?.bookCount || 1} className="w-full h-2 accent-blue-600" />
-        <div className="reading-overview-links"><Link href="/library/review" aria-label="Review metadata" className="text-sm text-blue-600 mt-2 mr-5 inline-block hover:underline">Metadata ↗</Link>
+        <div className="reading-overview-links"><Link href="/library/import" className="text-sm text-blue-600 mt-2 mr-5 inline-block hover:underline">Import books ↗</Link><Link href="/library/review" aria-label="Review metadata" className="text-sm text-blue-600 mt-2 mr-5 inline-block hover:underline">Metadata ↗</Link>
         <Link href="/activity" aria-label="View reading activity" className="text-sm text-blue-600 mt-2 mr-5 inline-block hover:underline">Activity ↗</Link>
         <button aria-label="Explore series and missing books" onClick={() => router.push('/series')} className="text-sm text-blue-600 mt-2 hover:underline">Series ↗</button></div>
       </section>

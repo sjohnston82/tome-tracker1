@@ -94,13 +94,14 @@ export default function SeriesPage() {
     {error && <p role="alert" className="mb-4 rounded-lg bg-red-50 text-red-700 p-3">{error}</p>}
     {notice && <p role="status" className="mb-4 rounded-lg bg-green-50 text-green-800 p-3">{notice}</p>}
     {showImport && <section className="border rounded-xl p-5 mb-6 space-y-4 bg-white dark:bg-gray-900">
-      <h2 className="text-lg font-semibold">Import your verified collection</h2>
+      <h2 className="text-lg font-semibold">Import your verified collection</h2><Link href="/library/import" className="block text-sm underline">Import an Excel spreadsheet directly — no JSON conversion needed</Link>
       <p className="text-sm text-gray-600 dark:text-gray-400">Upload the collection manifest generated from your Excel master and Word checklists. Preview checks your library and saves unresolved questions for review. Books and works change only when you apply the import or confirm a correction.</p>
       <label className="block text-sm font-medium">Collection manifest <input className="block mt-2" type="file" accept=".json,application/json" disabled={busy || !online} onChange={async event => {
         const file = event.target.files?.[0]; event.target.value = ''; setManifest(null); setReport(null)
         if (!file) return
         setBusy(true); setError('')
         try {
+          if (/\.xlsx?$/i.test(file.name)) throw new Error('For Excel files, use the direct spreadsheet import link above.');
           if (file.size > 5_000_000) throw new Error('This collection file is too large.')
           const data: unknown = JSON.parse(await file.text())
           const preview = await request<ImportReport>('/api/collection-import', 'POST', { mode: 'preview', manifest: data })
