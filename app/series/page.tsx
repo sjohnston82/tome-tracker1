@@ -1,4 +1,6 @@
 'use client'
+import { SearchInput } from '@/components/ui/search-input';
+import { bookSearchSuggestions } from '@/lib/books/search-suggestions';
 
 import Link from 'next/link'
 import { useCallback, useEffect, useState } from 'react'
@@ -124,7 +126,7 @@ export default function SeriesPage() {
     </section>}
     {loading ? <p role="status" className="py-12 text-center">Loading your series…</p> : <div className="min-w-0">
       <div className="space-y-4">
-        <Input aria-label="Search series, authors or titles" placeholder="Search series, authors or titles" value={search} onChange={e => setSearch(e.target.value)} />
+        <SearchInput aria-label="Search series, authors or titles" placeholder="Search series, authors or titles" value={search} onValueChange={setSearch} suggestions={[...series.map(item => ({ value: item.name, detail: 'Series' })), ...bookSearchSuggestions(series.flatMap(item => item.entries.map(entry => entry.work)))]} />
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={showUnowned} onChange={event => setShowUnowned(event.target.checked)} />Show series with no owned books</label>
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={showHidden} onChange={event => setShowHidden(event.target.checked)} />Show hidden series</label>
         <p className="text-xs text-gray-500">Following keeps a series on your shelves even with no owned copies. Hidden series stay out of the default view; Automatic shows series you own.</p>

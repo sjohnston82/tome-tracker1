@@ -34,10 +34,10 @@ describe('recommendation saves', () => {
   });
 });
 
-describe('genre controls and explanations', () => {
-  it('shows rating evidence and the reason for genre picks, and series explanations separately', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(response({ suggestions: [{ ...item, kind: 'genre', genre: 'Fantasy', rating: { average: 4.5, count: 100 } }, { ...item, id: 'work:gap', title: 'Series Gap', kind: 'series', workId: 'work', reason: 'First missing numbered entry (#2). Order is unverified.' }] })));
-    render(<RecommendationsPage />); await screen.findByText('New Novel'); expect(screen.getByRole('region', { name: 'Discover by genre' })).toBeDefined(); expect(screen.getByRole('region', { name: 'Next missing in your series' })).toBeDefined(); expect(screen.getByText('4.50/5 · 100 Open Library ratings')).toBeDefined(); expect(screen.getAllByText('Why this pick')).toHaveLength(2); expect(screen.getByText(/Order is unverified/)).toBeDefined();
+describe('genre controls and book summaries', () => {
+  it('shows metadata summaries instead of recommendation reasons, with an honest missing-summary fallback', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(response({ suggestions: [{ ...item, kind: 'genre', genre: 'Fantasy', summary: 'A traveler discovers a world of forgotten stories…', rating: { average: 4.5, count: 100 } }, { ...item, id: 'work:gap', title: 'Series Gap', kind: 'series', workId: 'work', reason: 'First missing numbered entry (#2). Order is unverified.' }] })));
+    render(<RecommendationsPage />); await screen.findByText('New Novel'); expect(screen.getByRole('region', { name: 'Discover by genre' })).toBeDefined(); expect(screen.getByRole('region', { name: 'Next missing in your series' })).toBeDefined(); expect(screen.getByText('4.50/5 · 100 Open Library ratings')).toBeDefined(); expect(screen.getAllByText('About the book')).toHaveLength(2); expect(screen.getByText('A traveler discovers a world of forgotten stories…')).toBeDefined(); expect(screen.getByText('No book summary is available from the metadata.')).toBeDefined(); expect(screen.queryByText('Why this pick')).toBeNull(); expect(screen.queryByText(/Order is unverified/)).toBeNull();
   });
   it('applies genre changes only on refresh and limits selection to four', async () => {
     const fetcher = vi.fn().mockResolvedValue(response({ suggestions: [] })); vi.stubGlobal('fetch', fetcher); render(<RecommendationsPage />);

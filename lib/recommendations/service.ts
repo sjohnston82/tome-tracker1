@@ -5,6 +5,7 @@ import { getShoppingSnapshot } from '@/lib/shopping/service';
 import { normalizeToIsbn13 } from '@/lib/books/isbn';
 import { wishlistInput } from '@/lib/wishlist/validation';
 import { authorIdentity, recommendationAuthors, selectRecommendations, type Recommendation } from './model';
+import { withRecommendationSummaries } from './summaries';
 const document = z.object({ key: z.string().regex(/^(?:\/works\/)?OL\d+W$/), title: z.string().trim().min(1).max(300), author_name: z.array(z.string().max(200)).min(1).max(12), isbn: z.array(z.string()).optional(), cover_i: z.number().int().positive().optional(), first_publish_year: z.number().int().positive().max(9999).optional(), subject: z.array(z.string()).optional(), ratings_average: z.number().finite().min(0).max(5).nullish(), ratings_count: z.number().int().nonnegative().nullish(), editions: z.unknown().optional() });
 export async function recommendationsByAuthor(name: string, reason: string): Promise<Recommendation[]> {
   const params = new URLSearchParams({ author: name, q: 'language:eng', lang: 'en', limit: '30', fields: 'key,title,author_name,isbn,cover_i,first_publish_year' });
@@ -50,7 +51,7 @@ export async function getRecommendations(userId: string, genres: GenreId[] = DEF
   const results: PromiseSettledResult<Recommendation[]>[] = [];
   // Public metadata pools are cached; limit concurrent requests on a cold cache.
   for (let start = 0; start < jobs.length; start += 2) results.push(...await Promise.allSettled(jobs.slice(start, start + 2).map(job => job.run())));
-  const suggestions = selectRecommendations(snapshot, results.flatMap(result => result.status === 'fulfilled' ? result.value : []));
+  const suggestions = await withRecommendationSummaries(selectRecommendations(snapshot, results.flatMap(result => result.status === 'fulfilled' ? result.value : [])));
   const missingGenres = genres.flatMap(id => { const name = GENRES.find(genre => genre.id === id)!.name; return suggestions.some(item => item.kind === 'genre' && item.genre === name) ? [] : [name]; });
   return { userId, suggestions, generatedAt: snapshot.syncedAt, warning: results.some(result => result.status === 'rejected') ? `Some Open Library suggestions could not be loaded (${jobs.filter((_, index) => results[index].status === 'rejected').map(job => job.label).join(', ')}). Available results are still shown.` : null, missingGenres, hasLibrary: snapshot.books.length > 0 };
 }

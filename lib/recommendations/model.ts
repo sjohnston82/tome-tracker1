@@ -3,7 +3,7 @@ import { authorPeople } from '@/lib/books/author-sort';
 import type { WishlistInput } from '@/lib/wishlist/validation';
 import type { ShoppingSnapshot } from '@/lib/shopping/model';
 export type ReadingSeed = { title: string; authorName: string; readingStatus: string };
-export type Recommendation = WishlistInput & { id: string; reason: string; source: 'catalog' | 'openlibrary'; sourceUrl: string | null; kind?: 'genre' | 'series' | 'author'; genre?: string; rating?: { average: number; count: number }; workId?: string | null };
+export type Recommendation = WishlistInput & { id: string; reason: string; summary?: string | null; summarySourceUrl?: string | null; source: 'catalog' | 'openlibrary'; sourceUrl: string | null; kind?: 'genre' | 'series' | 'author'; genre?: string; rating?: { average: number; count: number }; workId?: string | null };
 export const authorIdentity = (name: string) => ownershipIdentity('', name);
 export function recommendationAuthors(books: ReadingSeed[]) {
   const counts = new Map<string, { name: string; score: number }>();

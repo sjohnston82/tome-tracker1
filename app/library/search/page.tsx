@@ -1,9 +1,10 @@
 "use client";
+import { SearchInput } from '@/components/ui/search-input';
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useCacheOwner } from '@/lib/offline/owner';
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 
 interface SearchResult {
   title: string;
@@ -18,6 +19,12 @@ import { usePreferences } from "@/lib/preferences";
 export default function LibrarySearchPage() {
   const { preferences } = usePreferences();
   const router = useRouter();
+  const owner = useCacheOwner();
+  const search = useRef<AbortController | null>(null);
+  useEffect(() => {
+    search.current?.abort(); setQuery(''); setResults([]); setError(null); setLoading(false);
+    return () => search.current?.abort();
+  }, [owner]);
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<SearchResult[]>([]);
   const [loading, setLoading] = useState(false);
@@ -27,22 +34,25 @@ export default function LibrarySearchPage() {
   const handleSearch = async (event: React.FormEvent) => {
     event.preventDefault();
     if (!query.trim()) return;
+    search.current?.abort();
+    const request = new AbortController(); search.current = request;
     setLoading(true);
     setError(null);
     try {
       const response = await fetch(
-        `/api/lookup/search?q=${encodeURIComponent(query.trim())}`
+        `/api/lookup/search?q=${encodeURIComponent(query.trim())}`, { signal: request.signal }
       );
       const data = await response.json();
+      if (request.signal.aborted) return;
       if (!response.ok) {
         setError(data.message || "Search failed");
         return;
       }
       setResults(data.results || []);
     } catch {
-      setError("Network error");
+      if (!request.signal.aborted) setError("Network error");
     } finally {
-      setLoading(false);
+      if (!request.signal.aborted) setLoading(false);
     }
   };
 
@@ -92,11 +102,15 @@ export default function LibrarySearchPage() {
         <p className="text-gray-600">Find a book and add it to your library</p>
       </div>
       <form onSubmit={handleSearch} className="flex gap-3">
-        <Input
+        <SearchInput
+          catalog
+          aria-label="Search online"
+          onSuggestionSelect={suggestion => { if (suggestion.book) { search.current?.abort(); setLoading(false); setError(null); setResults([suggestion.book]); } }}
+          containerClassName="flex-1 min-w-0"
           type="search"
           placeholder="Search by title, author, ISBN..."
           value={query}
-          onChange={(event) => setQuery(event.target.value)}
+          onValueChange={value => { search.current?.abort(); setLoading(false); setQuery(value); }}
           className="flex-1"
         />
         <Button type="submit" loading={loading}>

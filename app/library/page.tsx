@@ -1,4 +1,6 @@
 "use client";
+import { SearchInput } from '@/components/ui/search-input';
+import { bookSearchSuggestions } from '@/lib/books/search-suggestions';
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -6,7 +8,6 @@ import { useLibrary } from "@/lib/hooks/useLibrary";
 import { CoverEnrichment } from "@/components/library/cover-enrichment";
 import { AlphabeticalAuthors } from "@/components/library/alphabetical-authors";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { OnboardingModal } from "@/components/onboarding/onboarding-modal";
 import { Icon } from '@/components/ui/icon';
 import { BrandedLoading } from '@/components/layout/branded-loading';
@@ -74,12 +75,13 @@ export default function LibraryPage() {
           {lastSynced ? new Date(lastSynced).toLocaleString() : "earlier"}
         </div>
       )}
-      <Input
+      <SearchInput
+        suggestions={bookSearchSuggestions(authors.flatMap(author => author.books.map((book: any) => ({ ...book, authorName: author.name }))))}
         type="search"
         aria-label="Search your library"
         placeholder="Find a book or author…"
         value={search}
-        onChange={(event) => setSearch(event.target.value)}
+        onValueChange={setSearch}
         className="mb-4"
       />
       <div className="library-toolbar flex flex-wrap items-center justify-between gap-4">

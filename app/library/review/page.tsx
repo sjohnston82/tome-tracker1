@@ -1,4 +1,6 @@
 "use client";
+import { SearchInput } from '@/components/ui/search-input';
+import { bookSearchSuggestions } from '@/lib/books/search-suggestions';
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
@@ -76,7 +78,7 @@ export default function MetadataReviewPage() {
         <p className="text-sm text-gray-500">Missing details are optional suggestions. Reviewed lists discrepancies you chose to keep; corrected items leave the queue automatically.</p>
         {queue.pendingImport && <p className="border rounded-lg p-4 text-sm">A saved import preview is being reviewed. Choosing a source match does not import new books. <Link href="/series" className="text-blue-600 underline">Return to Series to preview the same manifest and apply it.</Link></p>}
         <div className="flex flex-wrap gap-3"><label className="text-sm">Category<select aria-label="Review category" className="block border rounded-lg p-2 mt-1 bg-white dark:bg-gray-900" value={category} onChange={event => { setCategory(event.target.value); setLimit(30); }}><option value="all">All categories</option>{Object.entries(labels).map(([key, label]) => <option key={key} value={key}>{label} ({queue.summary.categories[key as keyof typeof labels]})</option>)}</select></label><label className="text-sm">State<select aria-label="Review state" className="block border rounded-lg p-2 mt-1 bg-white dark:bg-gray-900" value={status} onChange={event => { setStatus(event.target.value); setLimit(30); }}><option value="open">Open</option><option value="reviewed">Reviewed</option><option value="all">All</option></select></label></div>
-        <Input label="Search review items" type="search" value={search} onChange={event => { setSearch(event.target.value); setLimit(30); }} />
+        <SearchInput label="Search review items" value={search} onValueChange={value => { setSearch(value); setLimit(30); }} suggestions={bookSearchSuggestions(queue.items.filter(item => (category === 'all' || item.category === category) && (status === 'all' || item.resolved === (status === 'reviewed'))).map(item => ({ title: item.title, authorName: item.author })))} />
         <div className="space-y-4">{filtered.slice(0, limit).map(item => <ReviewCard key={`${item.id}:${item.version}`} item={item} disabled={busy || !!error} onAction={act} />)}</div>
         {!filtered.length && <p>No review items match these filters.</p>}
         {filtered.length > limit && <Button variant="secondary" onClick={() => setLimit(value => value + 30)}>Show more ({filtered.length - limit} remaining)</Button>}
