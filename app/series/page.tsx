@@ -3,6 +3,7 @@ import { SearchInput } from '@/components/ui/search-input';
 import { bookSearchSuggestions } from '@/lib/books/search-suggestions';
 
 import Link from 'next/link'
+import { useUndo } from '@/components/library/undo-provider'
 import { useCallback, useEffect, useState } from 'react'
 import { checklistStats, ownedEditions, type ChecklistEntry, type ChecklistSeries } from '@/lib/series/checklist'
 import { Button } from '@/components/ui/button'
@@ -17,13 +18,14 @@ type ImportReport = { ready: boolean; applied?: boolean; reconciled?: boolean; a
 type Candidate = { openLibraryId: string; title: string; authors: string[]; publicationYear: number | null; sourceUrl: string }
 
 async function request<T>(url: string, method = 'GET', body?: unknown): Promise<T> {
-  const response = await fetch(url, { method, headers: body ? { 'Content-Type': 'application/json' } : undefined, body: body ? JSON.stringify(body) : undefined, cache: 'no-store' })
+  const response = await fetch(url, { method, headers: body ? { 'Content-Type': 'application/json', 'X-Undo': 'on' } : undefined, body: body ? JSON.stringify(body) : undefined, cache: 'no-store' })
   const data = await response.json()
   if (!response.ok && !(response.status === 409 && typeof data.ready === 'boolean')) throw new Error(data.message ?? 'Unable to save changes. Please try again.')
   return data as T
 }
 
 export default function SeriesPage() {
+  const { offerUndo } = useUndo();
   const [series, setSeries] = useState<ChecklistSeries[]>([])
   const [selected, setSelected] = useState<string | null>(null)
   const [search, setSearch] = useState('')
@@ -69,7 +71,7 @@ export default function SeriesPage() {
   const perform = async (operation: () => Promise<unknown>, message: string) => {
     if (busy || !online) return
     setBusy(true); setError(''); setNotice('')
-    try { await operation(); await reload(); setNotice(message) } catch (e) { setError(e instanceof Error ? e.message : 'Unable to save changes') } finally { setBusy(false) }
+    try { const result = await operation() as { undo?: { token: string; expiresAt: string } } | undefined; if (result?.undo) offerUndo(result.undo, message); await reload(); setNotice(message) } catch (e) { setError(e instanceof Error ? e.message : 'Unable to save changes') } finally { setBusy(false) }
   }
   const current = series.find(s => s.id === selected)
   const visibleSeries = series.filter(s => isSeriesVisible(s, { showUnowned, showHidden, selected }) && (s.name.toLowerCase().includes(search.toLowerCase()) || s.entries.some(e => e.work.title.toLowerCase().includes(search.toLowerCase()) || e.work.authorName.toLowerCase().includes(search.toLowerCase()))))

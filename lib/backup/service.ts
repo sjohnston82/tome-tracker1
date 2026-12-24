@@ -24,6 +24,7 @@ export async function restoreBackup(userId: string, input: unknown) {
   await retryTransaction(() => prisma.$transaction(async tx => {
     const counts = await Promise.all([tx.book.count({ where: { userId } }), tx.author.count({ where: { userId } }), tx.work.count({ where: { userId } }), tx.series.count({ where: { userId } }), tx.collectionImport.count({ where: { userId } }), tx.wishlistItem.count({ where: { userId } })]);
     if (counts.some(Boolean)) throw new NonemptyLibraryError('Restore requires an empty library. Existing data will not be overwritten.');
+    await tx.undoAction.deleteMany({ where: { userId } });
     const mapping = () => new Map<string, string>();
     const authors = mapping(), works = mapping(), books = mapping(), series = mapping(), sessions = mapping();
     for (const [items, map] of [[backup.authors, authors], [backup.works, works], [backup.books, books], [backup.series, series], [backup.sessions, sessions]] as const) for (const item of items) map.set(item.id, randomUUID());
@@ -43,5 +44,5 @@ export async function restoreBackup(userId: string, input: unknown) {
 const csvCell = (input: unknown) => { let value = String(input ?? ''); if (/^[\s]*[=+@-]/.test(value) || /^[\t\r\n]/.test(value)) value = "'" + value; return '"' + value.replaceAll('"', '""') + '"'; };
 export function libraryCSV(backup: Backup) {
   const authors = new Map(backup.authors.map(a => [a.id, a.name]));
-  return '\ufeff' + [['Title', 'Author', 'ISBN13', 'ISBN10', 'Publication year', 'Reading status', 'Series', 'Series number', 'Publisher', 'Cover URL', 'Tags', 'Genres'], ...backup.books.map(b => [b.title, authors.get(b.authorId), b.isbn13, b.isbn10, b.publicationYear, b.readingStatus, b.seriesName, b.seriesNumber, b.publisher, b.coverUrl, b.tags.join('; '), b.genres.join('; ')])].map(row => row.map(csvCell).join(',')).join('\r\n');
+  return '\ufeff' + [['Title', 'Author', 'ISBN13', 'ISBN10', 'Publication year', 'Reading status', 'Series', 'Series number', 'Publisher', 'Cover URL', 'Tags', 'Genres', 'Shelf location', 'Format', 'Condition', 'Purchase price', 'Currency', 'Personal notes', 'Borrower', 'Date lent'], ...backup.books.map(b => [b.title, authors.get(b.authorId), b.isbn13, b.isbn10, b.publicationYear, b.readingStatus, b.seriesName, b.seriesNumber, b.publisher, b.coverUrl, b.tags.join('; '), b.genres.join('; '), b.shelfLocation, b.format, b.condition, b.purchasePrice == null ? '' : (b.purchasePrice / 100).toFixed(2), b.currency, b.personalNotes, b.loanedTo, b.loanedAt?.slice(0, 10)])].map(row => row.map(csvCell).join(',')).join('\r\n');
 }

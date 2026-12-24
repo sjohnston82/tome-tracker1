@@ -2,7 +2,7 @@ name: Validate Tome Tracker
 on:
   pull_request:
   push:
-    branches: [feature/series-tracking-v2]
+    branches: [feature/series-tracking-v2, feature/bookshop-style]
 jobs:
   test:
     runs-on: ubuntu-latest

@@ -80,5 +80,6 @@ export function useLibrary() {
     sync();
   }, [sync]);
 
+  useEffect(() => { const refresh = () => { void sync(); }; window.addEventListener('tome-library-changed', refresh); return () => window.removeEventListener('tome-library-changed', refresh); }, [sync]);
   return { loading, error, authors, stats, lastSynced, isFromCache, sync };
 }

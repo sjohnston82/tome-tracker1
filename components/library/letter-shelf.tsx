@@ -13,12 +13,12 @@ export function LetterShelf({ letter, authors, groupBySeries, bookSort = 'series
   if (!books.length) return null;
   return <CoverCarousel label={`Books under ${letter}`} captionLabel={`Focused book under ${letter}`} revision={books} tallCaption={groupBySeries} caption={focused ? <>
         <h3 className="text-lg font-semibold leading-snug break-words">{focused.title}</h3>
-        <p className="text-sm text-gray-600 dark:text-gray-300 break-words">{focused.authorName}</p>
+        <p className="text-sm text-gray-600 dark:text-gray-300 break-words">{focused.authorName}</p>{focused.loanedTo && <span className="loan-badge">On loan</span>}{focused.shelfLocation && <p className="text-xs text-gray-500">{focused.shelfLocation}</p>}
         {groupBySeries && focused.seriesName && <p className="text-xs text-gray-500 dark:text-gray-400">{focused.seriesName}{focused.seriesNumber != null ? ` #${focused.seriesNumber}` : ''}</p>}
       </> : <p className="text-xs text-gray-500 dark:text-gray-400">{books.length} {books.length === 1 ? 'book' : 'books'}</p>}>
       {books.map(book => <li key={book.id} data-book-id={book.id} className="relative shrink-0 w-28 sm:w-36 hover:z-10">
         <Link href={`/library/book/${book.id}`} aria-label={`${book.title} by ${book.authorName}`} onMouseEnter={() => setHoveredId(book.id)} onMouseLeave={() => setHoveredId(null)} onFocus={() => setKeyboardId(book.id)} onBlur={() => setKeyboardId(null)} className="book-carousel-card block rounded-lg transition-transform duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500">
-          <BookCover url={book.coverUrl ?? null} title={book.title} shelf />
+          <BookCover url={book.coverUrl ?? null} title={book.title} shelf />{book.loanedTo && <span className="loan-badge absolute left-1 top-1">On loan</span>}
         </Link>
       </li>)}
   </CoverCarousel>;

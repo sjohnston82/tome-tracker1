@@ -1,3 +1,4 @@
+import { libraryAction, LibraryActionError } from '@/lib/books/library-actions'
 import { NextRequest } from 'next/server'
 import { withAuth } from '@/lib/api/withAuth'
 import { getBookById, updateBook, deleteBook } from '@/lib/books/service'
@@ -15,7 +16,7 @@ export const GET = withAuth(async (request: NextRequest, session) => {
 
     return successResponse({ book })
   } catch (error) {
-    return handleApiError(error)
+    return error instanceof LibraryActionError ? errorResponse('LIBRARY_CONFLICT', error.message, error.status) : handleApiError(error)
   }
 })
 
@@ -25,6 +26,12 @@ export const PATCH = withAuth(async (request: NextRequest, session) => {
     const body = await request.json()
     const input = updateBookSchema.parse(body)
 
+    if (request.headers.get('X-Undo') === 'on' && Object.keys(input).length === 1 && input.readingStatus) {
+      const existing = await getBookById(session.userId, id);
+      if (!existing) return errorResponse('NOT_FOUND', 'Book not found', 404);
+      const result = await libraryAction(session.userId, { action: 'patch', books: [{ id, updatedAt: existing.updatedAt.toISOString() }], changes: { readingStatus: input.readingStatus } });
+      return successResponse({ book: 'books' in result ? result.books?.[0] : null, undo: 'undo' in result ? result.undo : undefined });
+    }
     const result = await updateBook(session.userId, id, input)
 
     if (!result.success) {
@@ -41,7 +48,7 @@ export const PATCH = withAuth(async (request: NextRequest, session) => {
 
     return successResponse({ book: result.book })
   } catch (error) {
-    return handleApiError(error)
+    return error instanceof LibraryActionError ? errorResponse('LIBRARY_CONFLICT', error.message, error.status) : handleApiError(error)
   }
 })
 
@@ -56,6 +63,6 @@ export const DELETE = withAuth(async (request: NextRequest, session) => {
 
     return successResponse({ success: true })
   } catch (error) {
-    return handleApiError(error)
+    return error instanceof LibraryActionError ? errorResponse('LIBRARY_CONFLICT', error.message, error.status) : handleApiError(error)
   }
 })

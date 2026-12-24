@@ -9,19 +9,20 @@ import { BookCover } from '@/components/library/book-cover';
 
 export function AuthorCard({
   author,
-  groupBySeries, defaultExpanded = false, bookSort = "series",
+  groupBySeries, defaultExpanded = false, bookSort = "series", expanded: controlledExpanded, onExpandedChange,
 }: {
-  author: any;
+  author: any; expanded?: boolean; onExpandedChange?: (expanded: boolean) => void;
   groupBySeries: boolean; defaultExpanded?: boolean; bookSort?: "title" | "series" | "year";
 }) {
-  const [expanded, setExpanded] = useState(defaultExpanded);
+  const [localExpanded, setExpanded] = useState(defaultExpanded);
+  const expanded = controlledExpanded ?? localExpanded;
   const [opened, setOpened] = useState(defaultExpanded);
   const panelId = useId();
 
   return (
     <div className="author-card">
       <button
-        onClick={() => { setOpened(true); setExpanded(!expanded); }}
+        onClick={() => { setOpened(true); setExpanded(!expanded); onExpandedChange?.(!expanded); }}
         aria-expanded={expanded}
         aria-controls={panelId}
         className="w-full px-5 py-4 flex items-center justify-between hover:bg-gray-50 dark:hover:bg-gray-700/50"
@@ -38,7 +39,7 @@ export function AuthorCard({
           <Icon name="chevron" width="18" height="18" />
         </span>
       </button>
-      {opened && (
+      {(opened || expanded) && (
         <div id={panelId} hidden={!expanded} className="px-4 pb-4 border-t border-gray-100 dark:border-gray-700 space-y-2 mt-3">
           {sortAuthorBooks(author.books, bookSort).map((book: any) => (
             <Link
@@ -48,7 +49,7 @@ export function AuthorCard({
             >
               <BookCover url={book.coverUrl} title={book.title} thumbnail />
               <div>
-                <p className="font-medium">{book.title}</p>
+                <p className="font-medium">{book.title}</p>{book.loanedTo && <span className="loan-badge">On loan</span>}{book.shelfLocation && <p className="text-xs text-gray-500">{book.shelfLocation}</p>}
                 {groupBySeries && book.seriesName && (
                   <p className="text-sm text-gray-500">
                     {book.seriesName}{book.seriesNumber != null ? ` #${book.seriesNumber}` : ''}

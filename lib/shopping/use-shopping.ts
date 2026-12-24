@@ -1,4 +1,5 @@
 "use client";
+import { useUndo } from '@/components/library/undo-provider';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useCacheOwner } from '@/lib/offline/owner';
 import { cacheRevision, cacheShoppingData, getCachedShopping, invalidateShoppingCache, reconcileOfflineShoppingOwner } from '@/lib/offline/db';
@@ -10,6 +11,7 @@ import type { WishlistInput } from '@/lib/wishlist/validation';
 type State = { owner: string; snapshot: ShoppingSnapshot; cached: boolean; savedAt: string | null };
 const coverKey = (item: ShoppingItem) => `${item.id}:${item.version}:${item.title}:${item.authorName}`;
 export function useShopping() {
+  const { offerUndo } = useUndo();
   const owner = useCacheOwner();
   const [state, setState] = useState<State | null>(null), [loading, setLoading] = useState(true), [online, setOnline] = useState(true);
   const [busy, setBusy] = useState(false), [error, setError] = useState(''), [message, setMessage] = useState('');
@@ -102,11 +104,12 @@ export function useShopping() {
     locked.current = true; setBusy(true); setError(''); setMessage('');
     try {
       const [kind, id] = item.id.split(':');
-      const response = await fetch('/api/shopping', { method: 'POST', signal, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ target: { kind, id, version: item.version }, input }) });
+      const response = await fetch('/api/shopping', { method: 'POST', signal, headers: { 'Content-Type': 'application/json', 'X-Undo': 'on' }, body: JSON.stringify({ target: { kind, id, version: item.version }, input }) });
       const result = await response.json();
       if (!response.ok) throw new Error(result.message || 'The purchase could not be saved.');
       if (typeof result.book?.id !== 'string') throw new Error('The purchase response could not be confirmed.');
       if (signal?.aborted) return false;
+      if (result.book.undo) offerUndo(result.book.undo, 'Book marked purchased.');
       // A confirmed purchase is successful even if the following refresh fails.
       try { await invalidateShoppingCache(owner); } catch { /* Keep the visible list stale until refreshed. */ }
       if (signal?.aborted) return false;
@@ -118,5 +121,6 @@ export function useShopping() {
     } catch (cause) { if (!signal?.aborted) setError(cause instanceof Error ? `${cause.message} If the connection dropped, refresh the list before retrying; repeat confirmation will not add another copy.` : 'Could not confirm the purchase. Refresh the list before retrying.'); return false; }
     finally { if (!signal?.aborted) { locked.current = false; setBusy(false); } }
   };
+  useEffect(() => { const refreshList = () => { void load(lifetime.current?.signal); }; window.addEventListener('tome-library-changed', refreshList); return () => window.removeEventListener('tome-library-changed', refreshList); }, [load]);
   return { owner, data, loading, online, busy, error, message, covers, rememberCover, prepare, buy, refresh: () => { setMessage(''); return load(lifetime.current?.signal); } };
 }

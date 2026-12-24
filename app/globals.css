@@ -333,3 +333,14 @@ h2 { letter-spacing: -.025em; }
 .search-suggestion-status { display: block; margin-top: .3rem; font-size: .7rem; color: var(--muted); }
 
 .search-suggestions.opens-above { top: auto; bottom: calc(100% + .35rem); }
+
+.undo-notice { position: fixed; z-index: 70; bottom: calc(5.5rem + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); width: min(28rem, calc(100vw - 2rem)); padding: 1rem 1.25rem; border: 1px solid var(--line); border-radius: 1rem; background: var(--surface); box-shadow: 0 8px 35px #15291f30; font-size: .85rem; }
+.undo-notice p { margin-bottom: .6rem; }
+.loan-badge { display: inline-block; font-size: .75rem; color: var(--accent); background: var(--accent-soft); border-radius: .4rem; padding: .2rem .5rem; }
+.bulk-book-list { max-height: 20rem; overflow-y: auto; border-block: 1px solid var(--line); }
+.library-filters { color: var(--muted); font-size: .8rem; }
+.library-filters summary { cursor: pointer; }
+@media (min-width: 1024px) { .undo-notice { bottom: 1.5rem; } }
+
+.copy-details, .copy-details fieldset { border-color: var(--line); background: var(--surface); }
+.copy-details select, .library-filters select { background: var(--surface); color: var(--foreground); border-color: var(--line); }

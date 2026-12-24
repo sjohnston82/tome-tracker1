@@ -2,6 +2,7 @@
 import { SearchInput } from '@/components/ui/search-input';
 import { bookSearchSuggestions } from '@/lib/books/search-suggestions';
 import Link from 'next/link';
+import { useUndo } from '@/components/library/undo-provider';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { BookCover } from '@/components/library/book-cover';
 import { Button } from '@/components/ui/button';
@@ -19,6 +20,7 @@ const empty: WishlistInput = { title: '', authorName: '', isbn13: null, coverUrl
 type Editor = { input: WishlistInput; item?: WishlistItem; purchase?: boolean };
 export default function WishlistPage() {
   const owner = useCacheOwner();
+  const { offerUndo } = useUndo();
   const [items, setItems] = useState<WishlistItem[]>([]), [loading, setLoading] = useState(true);
   const [online, setOnline] = useState(true), [cached, setCached] = useState(false);
   const [query, setQuery] = useState(''), [results, setResults] = useState<SearchResult[]>([]), [searching, setSearching] = useState(false);
@@ -68,10 +70,11 @@ export default function WishlistPage() {
     if (!owner || signal?.aborted) return;
     setBusy(true); setError(''); setMessage('');
     try {
-      const response = await fetch(path, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal });
+      const response = await fetch(path, { method, headers: { 'Content-Type': 'application/json', 'X-Undo': 'on' }, body: JSON.stringify(body), signal });
       const data = await response.json();
       if (signal?.aborted) return;
       if (!response.ok) throw new Error(data.message || 'Could not save changes.');
+      if (data.book?.undo) offerUndo(data.book.undo, 'Book marked purchased.');
       if (!editor?.item && method === 'POST') { search.current?.abort(); setSearching(false); setQuery(''); setResults([]); }
       setEditor(null); setRemove(null);
       setMessage(data.book ? 'Your copy was added to the library as Unread.' : data.added === false ? 'Already on your wishlist. Your saved details were kept.' : method === 'DELETE' ? 'Removed from wishlist.' : 'Wishlist saved.');
@@ -79,6 +82,7 @@ export default function WishlistPage() {
     } catch (cause) { if (!signal?.aborted) setError(cause instanceof Error ? cause.message : 'Could not save changes.'); }
     finally { if (!signal?.aborted) setBusy(false); }
   }
+  useEffect(() => { const refreshList = () => { void refresh(lifetime.current?.signal); }; window.addEventListener('tome-library-changed', refreshList); return () => window.removeEventListener('tome-library-changed', refreshList); }, [refresh]);
   const visible = items.filter(item => `${item.title} ${item.authorName} ${item.note}`.toLowerCase().includes(filter.toLowerCase())).sort((a, b) => sort === 'recent' ? b.createdAt.localeCompare(a.createdAt) : sort === 'title' ? a.title.localeCompare(b.title) : authorSortKey(a.authorName).localeCompare(authorSortKey(b.authorName)) || a.title.localeCompare(b.title));
   const editable = online && !cached && !busy;
   return <div className="max-w-6xl mx-auto px-5 sm:px-8 py-6 space-y-6">

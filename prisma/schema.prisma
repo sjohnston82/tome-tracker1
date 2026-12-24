@@ -21,6 +21,7 @@ model User {
   series  Series[]
   collectionImports CollectionImport[]
   wishlist WishlistItem[]
+  undoActions UndoAction[]
 
   @@map("users")
 }
@@ -86,6 +87,14 @@ model Book {
   importKey       String?    @map("import_key")
   tags            String[]   @default([])
   genres          String[]   @default([])
+  shelfLocation   String?    @map("shelf_location")
+  format          String?
+  condition       String?
+  purchasePrice   Int?       @map("purchase_price_cents")
+  currency        String?    @db.VarChar(3)
+  personalNotes   String?    @map("personal_notes")
+  loanedTo        String?    @map("loaned_to")
+  loanedAt        DateTime?  @map("loaned_at") @db.Date
   source          BookSource
   createdAt       DateTime   @default(now()) @map("created_at")
   updatedAt       DateTime   @updatedAt @map("updated_at")
@@ -250,4 +259,18 @@ model CollectionImport {
 
   @@unique([userId, dataset])
   @@map("collection_imports")
+}
+
+// Short-lived, account-scoped recovery records. They are never restored as active undo tokens.
+model UndoAction {
+  id String @id @default(uuid())
+  userId String @map("user_id")
+  kind String
+  payload Json
+  expiresAt DateTime @map("expires_at")
+  revertedAt DateTime? @map("reverted_at")
+  createdAt DateTime @default(now()) @map("created_at")
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@index([userId, expiresAt])
+  @@map("undo_actions")
 }

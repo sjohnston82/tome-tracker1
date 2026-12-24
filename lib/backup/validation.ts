@@ -1,3 +1,4 @@
+import { personalDetails } from '@/lib/books/personal-details';
 import { MANAGEMENT_DATASET, managementSchema } from '@/lib/series/management-state';
 import { OWNERSHIP_DATASET, exclusionSchema } from '@/lib/series/ownership-decisions';
 import { z } from 'zod';
@@ -11,7 +12,7 @@ const year = z.number().int().min(-10000).max(10000).nullable();
 const keys = { importKey: optionalText };
 const author = z.object({ id, name: text.min(1), bio: optionalText, photoUrl: optionalText, externalSource: optionalText, externalId: optionalText, ...timestamps });
 const work = z.object({ id, title: text.min(1), authorName: text, openLibraryId: optionalText, hardcoverId: optionalText, publicationYear: year, ...keys, ...timestamps });
-const book = z.object({ id, authorId: id, title: text.min(1), isbn13: optionalText, isbn10: optionalText, publisher: optionalText, publicationYear: year, coverUrl: optionalText, coverLocked: z.boolean(), seriesName: optionalText, seriesNumber: z.number().finite().nullable(), workId: id.nullable(), readingStatus: z.enum(['READ', 'UNREAD', 'READING', 'UNKNOWN']), ...keys, tags: z.array(text).max(1000), genres: z.array(text).max(1000), source: z.enum(['SCAN', 'MANUAL', 'IMPORT']), ...timestamps });
+const book = z.object({ shelfLocation: personalDetails.shelfLocation.default(null), format: personalDetails.format.default(null), condition: personalDetails.condition.default(null), purchasePrice: personalDetails.purchasePrice.default(null), currency: personalDetails.currency.default(null), personalNotes: personalDetails.personalNotes.default(null), loanedTo: personalDetails.loanedTo.default(null), loanedAt: date.nullable().default(null), id, authorId: id, title: text.min(1), isbn13: optionalText, isbn10: optionalText, publisher: optionalText, publicationYear: year, coverUrl: optionalText, coverLocked: z.boolean(), seriesName: optionalText, seriesNumber: z.number().finite().nullable(), workId: id.nullable(), readingStatus: z.enum(['READ', 'UNREAD', 'READING', 'UNKNOWN']), ...keys, tags: z.array(text).max(1000), genres: z.array(text).max(1000), source: z.enum(['SCAN', 'MANUAL', 'IMPORT']), ...timestamps });
 const series = z.object({ id, name: text.min(1), description: optionalText, externalSource: optionalText, externalId: optionalText, ...timestamps });
 const entry = z.object({ id, seriesId: id, workId: id, position: z.string().regex(/^-?\d{1,5}(?:\.\d{1,3})?$/).nullable(), entryType: z.enum(['MAIN', 'PREQUEL', 'NOVELLA', 'COMPANION', 'OTHER']), isConfirmed: z.boolean(), createdAt: date });
 const content = z.object({ bookId: id, workId: id });

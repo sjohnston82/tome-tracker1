@@ -1,3 +1,4 @@
+import { UndoProvider } from '@/components/library/undo-provider';
 import type { Metadata, Viewport } from "next";
 import { Inter, Lora } from "next/font/google";
 import { HomeScreenNotice } from "@/components/layout/home-screen-notice";
@@ -53,12 +54,12 @@ export default async function RootLayout({
       </head>
       <body className={`${inter.variable} ${lora.variable}`}>
         <ThemeProvider><CacheOwnerProvider userId={session?.userId ?? null}>
-        <PreferencesProvider>
+        <PreferencesProvider><UndoProvider>
         <OfflineBanner />
         <Header user={user} />
         <main className={`app-main min-h-screen ${user ? 'pb-28 lg:pb-12' : 'pb-12'}`}><HomeScreenNotice />{children}</main>
         {user && <MobileNav />}
-        </PreferencesProvider></CacheOwnerProvider></ThemeProvider>
+        </UndoProvider></PreferencesProvider></CacheOwnerProvider></ThemeProvider>
       </body>
     </html>
   );

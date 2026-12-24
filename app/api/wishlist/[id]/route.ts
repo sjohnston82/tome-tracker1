@@ -10,7 +10,7 @@ async function write(request: NextRequest, context: Context, action: 'edit' | 'p
     const session = await requireAuth(), { id } = await context.params, body = await request.json();
     if (action === 'remove') { const { version } = z.object({ version: z.number().int().nonnegative() }).parse(body); await removeWishlist(session.userId, id, version); return successResponse({ removed: true }); }
     const { version, ...input } = wishlistEdit.parse(body);
-    return action === 'edit' ? successResponse({ item: await editWishlist(session.userId, id, version, input) }) : successResponse({ book: await purchaseWishlist(session.userId, id, version, input) });
+    return action === 'edit' ? successResponse({ item: await editWishlist(session.userId, id, version, input) }) : successResponse({ book: await purchaseWishlist(session.userId, id, version, input, request.headers.get('X-Undo') === 'on') });
   } catch (error) { return error instanceof WishlistError ? errorResponse('WISHLIST_CONFLICT', error.message, error.status) : handleApiError(error); }
 }
 export const PATCH = (request: NextRequest, context: Context) => write(request, context, 'edit');

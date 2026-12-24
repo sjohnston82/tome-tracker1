@@ -3,6 +3,9 @@ import { SearchInput } from '@/components/ui/search-input';
 import { bookSearchSuggestions } from '@/lib/books/search-suggestions';
 
 import { useState } from "react";
+import { useCacheOwner } from '@/lib/offline/owner';
+import { useLibraryMemory } from '@/lib/hooks/use-library-memory';
+import { BulkEditor } from '@/components/library/bulk-editor';
 import { useRouter } from "next/navigation";
 import { useLibrary } from "@/lib/hooks/useLibrary";
 import { CoverEnrichment } from "@/components/library/cover-enrichment";
@@ -20,18 +23,22 @@ export default function LibraryPage() {
   const { preferences, ready, update, error: preferenceError } = usePreferences();
   const router = useRouter();
   const { loading, error, authors, stats, sync, isFromCache, lastSynced } = useLibrary();
-  const [search, setSearch] = useState("");
-  const [seriesOverride, setSeriesOverride] = useState<boolean | null>(null);
-  const groupBySeries = seriesOverride ?? preferences.groupBySeries;
+  const owner = useCacheOwner();
+  const memory = useLibraryMemory(owner, !loading && ready);
+  const { search } = memory.value;
+  const [bulk, setBulk] = useState(false);
+  const setSearch = (value: string) => memory.update({ search: value });
+  const groupBySeries = memory.value.groupBySeries ?? preferences.groupBySeries;
+  const books = authors.flatMap(author => author.books.map((book: any) => ({ ...book, authorName: author.name })));
+  const locations = [...new Set(books.map(book => book.shelfLocation).filter(Boolean))] as string[];
 
 
-  const filteredAuthors = authors.filter(
-    (author) =>
-      author.name.toLowerCase().includes(search.toLowerCase()) ||
-      author.books.some((book: any) =>
-        book.title.toLowerCase().includes(search.toLowerCase())
-      )
-  );
+  const filteredAuthors = authors.map(author => ({ ...author, books: author.books.filter((book: any) =>
+    (author.name.toLowerCase().includes(search.toLowerCase()) || book.title.toLowerCase().includes(search.toLowerCase())) &&
+    (memory.value.status === 'all' || (book.readingStatus ?? 'UNKNOWN') === memory.value.status) &&
+    (memory.value.location === 'all' || book.shelfLocation === memory.value.location) &&
+    (memory.value.availability === 'all' || (memory.value.availability === 'loan' ? !!book.loanedTo : !book.loanedTo))
+  ) })).filter(author => author.books.length > 0);
 
   if (loading && !authors.length) {
     return <BrandedLoading />;
@@ -65,9 +72,11 @@ export default function LibraryPage() {
             { label: 'Reading activity', href: '/activity' },
             { label: 'Explore series', href: '/series' },
             { label: 'Review metadata', href: '/library/review' },
+            { label: 'Edit multiple books', onSelect: () => setBulk(true) },
           ]} />
         </div>
       </div>
+      {bulk && <BulkEditor key={owner} books={books} disabled={isFromCache || loading || !navigator.onLine} onChanged={sync} onClose={() => setBulk(false)} />}
       <LibraryOverview authors={authors} authorCount={stats?.authorCount ?? authors.length} showCurrentlyReading={preferences.showCurrentlyReading} onChanged={sync} />
       {isFromCache && (
         <div className="bg-blue-50 dark:bg-blue-900/20 text-blue-800 dark:text-blue-200 px-4 py-2 rounded-lg text-sm mb-4">
@@ -92,24 +101,30 @@ export default function LibraryPage() {
         <input
           type="checkbox"
           checked={groupBySeries}
-          onChange={(event) => setSeriesOverride(event.target.checked)}
+          onChange={(event) => memory.update({ groupBySeries: event.target.checked })}
         />
         Show series details
       </label>
       </div>
+      <details className="library-filters mb-4"><summary>Filter books{memory.value.status !== 'all' || memory.value.location !== 'all' || memory.value.availability !== 'all' ? ' · Active' : ''}</summary><div className="grid sm:grid-cols-3 gap-3 mt-3">
+        <label className="text-sm">Reading status<select className="block border rounded-lg p-2 w-full" value={memory.value.status} onChange={event => memory.update({ status: event.target.value })}><option value="all">All statuses</option><option value="READ">Read</option><option value="UNREAD">Unread</option><option value="READING">Currently reading</option><option value="UNKNOWN">Unknown</option></select></label>
+        <label className="text-sm">Shelf location<select className="block border rounded-lg p-2 w-full" value={memory.value.location} onChange={event => memory.update({ location: event.target.value })}><option value="all">All locations</option>{locations.map(location => <option key={location}>{location}</option>)}</select></label>
+        <label className="text-sm">Availability<select className="block border rounded-lg p-2 w-full" value={memory.value.availability} onChange={event => memory.update({ availability: event.target.value })}><option value="all">All books</option><option value="home">At home</option><option value="loan">On loan</option></select></label>
+        <button type="button" className="text-sm underline text-left" onClick={() => memory.update({ search: '', status: 'all', location: 'all', availability: 'all' })}>Clear filters</button>
+      </div></details>
       {preferences.libraryView === "shelves" && <details className="shelf-tips mb-5"><summary>Bookshelf tips</summary><p>Hover over a cover to enlarge it and see its title and author. Move near either edge to scroll, use the arrow buttons, or swipe. You can also focus a row and use the arrow keys.</p></details>}
       {preferenceError && <p role="status" className="text-sm text-amber-700 mb-4">{preferenceError}</p>}
       {filteredAuthors.length === 0 ? (
         <div className="text-center py-12 text-gray-500">
-          {search ? "No matches" : "Your library is empty"}
-          {!search && (
+          {authors.length ? "No matches for these filters" : "Your library is empty"}
+          {!authors.length && (
             <Button onClick={() => router.push("/scan")} className="mt-4">
               Scan your first book
             </Button>
           )}
         </div>
       ) : (
-        <AlphabeticalAuthors key={`${ready}:${preferences.expandAuthors}`} authors={filteredAuthors} groupBySeries={groupBySeries} defaultExpanded={preferences.expandAuthors} bookSort={preferences.bookSort} view={preferences.libraryView} />
+        <AlphabeticalAuthors key={`${ready}:${preferences.expandAuthors}`} expandedAuthors={memory.value.expandedAuthors} onExpandedChange={(id, expanded) => { const previous = memory.value.expandedAuthors ?? (preferences.expandAuthors ? authors.map(author => author.id) : []); memory.update({ expandedAuthors: expanded ? [...new Set([...previous, id])] : previous.filter(item => item !== id) }); }} authors={filteredAuthors} groupBySeries={groupBySeries} defaultExpanded={preferences.expandAuthors} bookSort={preferences.bookSort} view={preferences.libraryView} />
       )}
       </div>
     </>

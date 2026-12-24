@@ -9,7 +9,7 @@ vi.mock('@/components/library/currently-reading', () => ({ CurrentlyReading: () 
 vi.mock('@/components/onboarding/onboarding-modal', () => ({ OnboardingModal: () => null }));
 import LibraryPage from '@/app/library/page';
 const view = (owner = 'owner') => <CacheOwnerProvider userId={owner}><PreferencesProvider><LibraryPage /></PreferencesProvider></CacheOwnerProvider>;
-beforeEach(() => localStorage.clear()); afterEach(cleanup);
+beforeEach(() => { localStorage.clear(); sessionStorage.clear(); vi.spyOn(window, 'scrollTo').mockImplementation(() => {}); }); afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 describe('library view switching', () => {
   it('switches between dropdowns and shelves and remembers the choice after remount', async () => {
     const { unmount } = render(view()); await waitFor(() => expect(screen.getByRole('button', { name: 'Book shelves' }).hasAttribute('disabled')).toBe(false));

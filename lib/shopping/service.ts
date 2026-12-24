@@ -1,3 +1,4 @@
+import { recordUndo } from '@/lib/books/library-actions';
 import { createHash } from 'node:crypto';
 import type { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/db';
@@ -22,7 +23,7 @@ async function snapshot(tx: Prisma.TransactionClient, userId: string): Promise<S
 export function getShoppingSnapshot(userId: string) {
   return prisma.$transaction(tx => snapshot(tx, userId), { isolationLevel: 'RepeatableRead', maxWait: 10000, timeout: 15000 });
 }
-export async function purchaseShopping(userId: string, target: { kind: 'work' | 'wishlist'; id: string; version: string }, input: WishlistInput) {
+export async function purchaseShopping(userId: string, target: { kind: 'work' | 'wishlist'; id: string; version: string }, input: WishlistInput, allowUndo = false) {
   return retryTransaction(() => prisma.$transaction(async tx => {
     const importKey = target.kind === 'wishlist' ? `wishlist:${target.id}` : `shopping-work:${target.id}`;
     const previous = await tx.book.findUnique({ where: { userId_importKey: { userId, importKey } } });
@@ -31,10 +32,12 @@ export async function purchaseShopping(userId: string, target: { kind: 'work' | 
     const item = current.items.find(row => row.id === `${target.kind}:${target.id}`);
     if (!item) throw new WishlistError('This book is no longer on the shopping list. Refresh before adding your copy.');
     if (item.version !== target.version || item.ownedBookId) throw new WishlistError('The shopping list changed or you already own this book. Refresh and check your shelves.');
-    if (item.wishlist) return purchaseWishlistInTransaction(tx, userId, item.wishlist.id, item.wishlist.version, input, item.workId);
+    if (item.wishlist) return purchaseWishlistInTransaction(tx, userId, item.wishlist.id, item.wishlist.version, input, item.workId, allowUndo);
     if (!item.workId || !await tx.work.findFirst({ where: { id: item.workId, userId }, select: { id: true } })) throw new WishlistError('Work not found', 404);
     if (current.books.some(book => (input.isbn13 && book.isbn13 === input.isbn13) || ownershipIdentity(book.title, book.authorName) === ownershipIdentity(input.title, input.authorName))) throw new WishlistError('A matching copy is already on your shelves. Review it before adding another.');
     const author = await tx.author.upsert({ where: { userId_name: { userId, name: input.authorName } }, update: {}, create: { userId, name: input.authorName } });
-    return tx.book.create({ data: { userId, authorId: author.id, workId: item.workId, title: input.title, isbn13: input.isbn13, publicationYear: input.publicationYear, coverUrl: input.coverUrl, coverLocked: !!input.coverUrl, source: 'MANUAL', readingStatus: 'UNREAD', importKey } });
+    const book = await tx.book.create({ data: { userId, authorId: author.id, workId: item.workId, title: input.title, isbn13: input.isbn13, publicationYear: input.publicationYear, coverUrl: input.coverUrl, coverLocked: !!input.coverUrl, source: 'MANUAL', readingStatus: 'UNREAD', importKey } });
+    const undo = allowUndo ? await recordUndo(tx, userId, 'purchase', { bookId: book.id, updatedAt: book.updatedAt.toISOString(), wishlist: null }) : undefined;
+    return { ...book, ...(undo ? { undo } : {}) };
   }, { isolationLevel: 'Serializable', maxWait: 10000, timeout: 15000 }));
 }

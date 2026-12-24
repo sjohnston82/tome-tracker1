@@ -21,6 +21,10 @@ interface LibraryDB extends DBSchema {
       coverUrl: string | null;
       coverLocked?: boolean;
       publicationYear?: number | null;
+      shelfLocation?: string | null;
+      loanedTo?: string | null;
+      loanedAt?: string | null;
+      updatedAt?: string;
       seriesName: string | null;
       seriesNumber: number | null;
       readingStatus?: 'UNKNOWN' | 'UNREAD' | 'READING' | 'READ';

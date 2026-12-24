@@ -76,6 +76,10 @@ export function useOfflineLibrary() {
           publicationYear: book.publicationYear,
           seriesName: book.seriesName,
           seriesNumber: book.seriesNumber,
+          shelfLocation: book.shelfLocation,
+          loanedTo: book.loanedTo,
+          loanedAt: book.loanedAt,
+          updatedAt: book.updatedAt,
           readingStatus: book.readingStatus ?? 'UNKNOWN',
         }))
       );

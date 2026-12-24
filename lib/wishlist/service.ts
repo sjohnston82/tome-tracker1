@@ -1,3 +1,4 @@
+import { recordUndo } from '@/lib/books/library-actions';
 import type { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/db';
 import { retryTransaction } from '@/lib/transaction-retry';
@@ -44,10 +45,10 @@ export async function removeWishlist(userId: string, id: string, version: number
     if (existing) throw new WishlistError('This item changed elsewhere. Refresh before removing.');
   }
 }
-export async function purchaseWishlist(userId: string, id: string, version: number, input: WishlistInput) {
-  return retryTransaction(() => prisma.$transaction(tx => purchaseWishlistInTransaction(tx, userId, id, version, input), { isolationLevel: 'Serializable' }));
+export async function purchaseWishlist(userId: string, id: string, version: number, input: WishlistInput, allowUndo = false) {
+  return retryTransaction(() => prisma.$transaction(tx => purchaseWishlistInTransaction(tx, userId, id, version, input, null, allowUndo), { isolationLevel: 'Serializable' }));
 }
-export async function purchaseWishlistInTransaction(tx: Prisma.TransactionClient, userId: string, id: string, version: number, input: WishlistInput, workId: string | null = null) {
+export async function purchaseWishlistInTransaction(tx: Prisma.TransactionClient, userId: string, id: string, version: number, input: WishlistInput, workId: string | null = null, allowUndo = false) {
     const importKey = `wishlist:${id}`;
     const previous = await tx.book.findUnique({ where: { userId_importKey: { userId, importKey } } });
     if (previous) return previous;
@@ -60,5 +61,6 @@ export async function purchaseWishlistInTransaction(tx: Prisma.TransactionClient
     const author = await tx.author.upsert({ where: { userId_name: { userId, name: input.authorName } }, update: {}, create: { userId, name: input.authorName } });
     const book = await tx.book.create({ data: { userId, workId, authorId: author.id, title: input.title, isbn13: input.isbn13, coverUrl: input.coverUrl, coverLocked: !!input.coverUrl, publicationYear: input.publicationYear, source: 'MANUAL', readingStatus: 'UNREAD', importKey } });
     await tx.wishlistItem.delete({ where: { id, userId } });
-    return book;
+    const undo = allowUndo ? await recordUndo(tx, userId, 'purchase', { bookId: book.id, updatedAt: book.updatedAt.toISOString(), wishlist: item }) : undefined;
+    return { ...book, ...(undo ? { undo } : {}) };
 }

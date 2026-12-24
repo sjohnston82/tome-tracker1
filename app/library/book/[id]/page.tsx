@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { CoverPicker } from '@/components/library/cover-picker';
 import { BookCover } from '@/components/library/book-cover';
+import { CopyDetails } from '@/components/library/copy-details';
 import { ReadingTracker } from '@/components/library/reading-tracker';
 
 export default function BookDetailPage() {
@@ -66,7 +67,7 @@ export default function BookDetailPage() {
   };
 
   if (loading) return <div className="text-center py-12">Loading...</div>;
-  if (error || !book) {
+  if (!book) {
     return (
       <div className="text-center py-12 text-red-600">
         {error || "Not found"}
@@ -76,6 +77,7 @@ export default function BookDetailPage() {
 
   return (
     <div className="max-w-2xl mx-auto px-4 py-6">
+      {error && <p role="alert" className="text-red-700 mb-4">{error}</p>}
       <button
         onClick={() => router.push("/library")}
         className="text-blue-600 hover:underline mb-4"
@@ -120,6 +122,7 @@ export default function BookDetailPage() {
           </div>
         </div>
         <CoverPicker book={book} onSaved={refresh} />
+        <CopyDetails key={book.id} book={book} onSaved={refresh} />
         <div className="border rounded-xl p-4 mb-5 space-y-3"><h2 className="font-semibold text-lg">Reading log</h2><ReadingTracker bookId={book.id} status={book.readingStatus ?? 'UNKNOWN'} onChanged={refresh} /></div>
         <label className="block text-sm mb-5">Reading status
           <select aria-label="Reading status" className="block border rounded-lg px-3 py-2 mt-2 bg-white dark:bg-gray-900" value={book.readingStatus ?? 'UNKNOWN'} disabled={saving} onChange={async event => {
@@ -229,7 +232,7 @@ export default function BookDetailPage() {
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
           <div className="bg-white dark:bg-gray-800 rounded-lg p-6 max-w-md">
             <h2 className="text-xl font-bold mb-4">Delete book?</h2>
-            <p className="text-gray-600 mb-6">This cannot be undone.</p>
+            <p className="text-gray-600 mb-6">You can undo removal briefly afterward. Undo restores this copy and its reading history.</p>
             <div className="flex gap-3 justify-end">
               <Button variant="secondary" onClick={() => setConfirmDelete(false)}>
                 Cancel
