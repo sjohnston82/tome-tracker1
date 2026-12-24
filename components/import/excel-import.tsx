@@ -71,6 +71,31 @@ export function ExcelImport() {
   return <div className="max-w-5xl mx-auto px-5 sm:px-8 py-6 space-y-6"><header className="page-heading"><p className="page-kicker">Bring your shelves with you</p><h1>Import from Excel</h1><p className="page-subtitle">Upload your spreadsheet, choose the columns, and review it against your library before adding books.</p></header>
     {!owner && <p>Sign in to import books.</p>}{!online && <p role="status">Reconnect to upload, preview or import. Your current choices are kept on this screen.</p>}{error && <p role="alert" className="rounded-lg bg-red-50 text-red-700 p-3">{error}</p>}
     <section className="shopping-readiness"><h2>Choose a workbook</h2><p className="text-sm">One row represents one physical book you own. An omnibus stays one copy; this upload does not create complete series checklists. Existing library details and reading progress are kept.</p><label className="text-sm font-medium">Excel workbook (.xlsx, up to 4 MB)<input className="block mt-2 max-w-full" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" disabled={disabled} onChange={event => void upload(event)} /></label>{busy && <p role="status">Checking your import…</p>}<Link className="text-sm underline" href="/series">Have the original collection JSON and series checklists? Use Series → Import collection.</Link></section>
+    <details className="shopping-check group">
+      <summary className="cursor-pointer rounded-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-4">How should I format my spreadsheet?</summary>
+      <div className="mt-4 space-y-4 text-sm">
+        <p>Use a simple table with a header row and one physical book per row. Only <strong>Title</strong> and <strong>Author</strong> are required, in separate columns. Column names and order can vary: after uploading, choose the worksheet and header row, then map your columns.</p>
+        <div className="max-w-full overflow-x-auto" role="region" aria-label="Example spreadsheet" tabIndex={0}>
+          <table className="w-full text-left text-sm">
+            <caption className="mb-2 text-left font-medium">Example book collection</caption>
+            <thead><tr>{['Title', 'Author', 'Reading status', 'Publication year'].map(label => <th key={label} scope="col" className="border-b p-2 whitespace-nowrap">{label}</th>)}</tr></thead>
+            <tbody>
+              <tr><td className="border-b p-2">East of Eden</td><td className="border-b p-2">John Steinbeck</td><td className="border-b p-2">Currently Reading</td><td className="border-b p-2">1952</td></tr>
+              <tr><td className="border-b p-2">Dune</td><td className="border-b p-2">Frank Herbert</td><td className="border-b p-2">Unread</td><td className="border-b p-2">1965</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <ul className="list-disc pl-5 space-y-2">
+          <li><strong>Optional columns:</strong> ISBN, Reading status, Publication year, Publisher, Series, Series number and Owned.</li>
+          <li><strong>Reading statuses:</strong> Read, Unread, Currently Reading or Unknown. Blank or unmapped statuses use the default you choose, initially Unknown.</li>
+          <li><strong>ISBNs:</strong> Format these cells as Text in Excel before entering ISBNs to preserve leading zeros. Hyphens are fine.</li>
+          <li><strong>Ownership:</strong> Without an Owned column, included rows are treated as owned. If you map one, use Yes for owned books and No or Missing for books to exclude. Excluded rows do not become wishlist or missing-series entries.</li>
+          <li><strong>Editions:</strong> Keep an omnibus as one row. Keep separately owned split volumes on separate rows.</li>
+          <li><strong>File limits:</strong> Save as .xlsx, smaller than 4 MB, with up to 5,000 book rows per import. Old .xls and Word files are not supported here.</li>
+        </ul>
+        <p>You can correct or skip problem rows and preview matches before confirming. Existing library details and reading statuses are preserved.</p>
+      </div>
+    </details>
     {report && <section className="shopping-check space-y-3" aria-label="Excel import report"><h2>{report.applied ? 'Import complete' : reviewed ? 'Library preview' : 'Previous preview — refresh after your changes'}</h2><p>{report.summary.add} books to add · {report.summary.reuse} existing copies to reuse · {report.summary.duplicates} repeated rows counted once · {report.summary.skipped} skipped · {report.summary.review} needing review</p><p className="text-sm">Source reading statuses (unique included books): {Object.entries(report.summary.expectedStatuses).map(([key, count]) => `${count} ${statusName[key]}`).join(' · ')}</p>{report.applied && <><p role="status">Processed {report.actualOwned} physical books. {report.reconciled ? 'Reading counts match the included source rows.' : 'Reading counts differ because existing library statuses were kept.'}</p><p className="text-sm">Actual reading statuses: {Object.entries(report.actualStatuses ?? {}).map(([key, count]) => `${count} ${statusName[key]}`).join(' · ')}</p><Link className="underline" href="/library">View your library</Link></>}
       <Button variant="secondary" onClick={download}>Download import report</Button>{!report.applied && report.summary.add + report.summary.reuse === 0 && <p>No owned book rows are ready to import. Correct the rows, or choose another worksheet.</p>}
       {!report.applied && <Button disabled={disabled || !reviewed || !report.ready} onClick={() => void submit('apply')}>Confirm import ({report.summary.add} new books)</Button>}
