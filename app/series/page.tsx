@@ -8,6 +8,7 @@ import { isSeriesVisible } from '@/lib/series/shelf-preference'
 import { OwnershipReview } from '@/components/series/ownership-review'
 import { SeriesShelves } from '@/components/series/series-shelves'
 import { Input } from '@/components/ui/input'
+import { ActionMenu } from '@/components/ui/action-menu'
 
 const statuses = { UNKNOWN: 'Unknown', UNREAD: 'Unread', READING: 'Currently reading', READ: 'Read' }
 type ImportReport = { ready: boolean; applied?: boolean; reconciled?: boolean; actualOwned?: number; actualStatuses?: Record<string, number>; summary: { sourceOwned: number; newOwned: number; existingOwned: number; series: number; entries: number; expectedStatuses: Record<string, number> }; issues: { code: string; message: string; title?: string; sourceKey: string; blocking?: boolean }[] }
@@ -85,9 +86,12 @@ export default function SeriesPage() {
   return <div className="indexed-page max-w-6xl mx-auto px-5 sm:px-8 py-6">
     <div className="page-heading flex flex-wrap justify-between items-end gap-4 mb-6">
       <div><p className="page-kicker">Every book, every chapter</p><h1 className="text-3xl font-bold mt-1">The whole story</h1><p className="page-subtitle">Your shelves, your reading progress, and the books still to find.</p></div>
-      <Link href="/shopping" className="text-sm text-blue-600 underline self-center">Shopping mode</Link>
-      <Link href="/series/merge" className="text-sm text-blue-600 underline self-center">Merge duplicate series</Link>
-      <Button variant="secondary" onClick={() => setShowImport(v => !v)}>Import collection</Button>
+      <ActionMenu label="Series actions" items={[
+        { label: 'Shopping mode', href: '/shopping' },
+        { label: 'Import collection', href: '/library/import' },
+        { label: 'Merge duplicate series', href: '/series/merge' },
+        { label: 'Import series checklist (JSON)', onSelect: () => setShowImport(value => !value) },
+      ]} />
     </div>
     {ownershipSuggestions.length > 0 && <div className="mb-4"><Button variant="secondary" onClick={() => { const first = ownershipSuggestions[0]; setSelected(first.seriesId); setFilter('ownership'); setSearch(''); setReviewWorkId(first.workId); requestAnimationFrame(() => document.getElementById(`series-details-${first.seriesId}`)?.scrollIntoView({ block: 'start', behavior: 'auto' })) }}>Review suggested ownership ({ownershipSuggestions.length})</Button></div>}
     {!online && <p role="status" className="mb-4 text-amber-700">You are offline. Series changes need an internet connection; your cached library is available in Library.</p>}

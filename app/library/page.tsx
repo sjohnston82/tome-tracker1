@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useLibrary } from "@/lib/hooks/useLibrary";
@@ -11,7 +10,8 @@ import { Input } from "@/components/ui/input";
 import { OnboardingModal } from "@/components/onboarding/onboarding-modal";
 import { Icon } from '@/components/ui/icon';
 import { BrandedLoading } from '@/components/layout/branded-loading';
-import { CurrentlyReading } from '@/components/library/currently-reading';
+import { LibraryOverview } from '@/components/library/library-overview';
+import { ActionMenu } from '@/components/ui/action-menu';
 
 import { usePreferences } from "@/lib/preferences";
 
@@ -22,11 +22,7 @@ export default function LibraryPage() {
   const [search, setSearch] = useState("");
   const [seriesOverride, setSeriesOverride] = useState<boolean | null>(null);
   const groupBySeries = seriesOverride ?? preferences.groupBySeries;
-  const reading = authors.flatMap(author => author.books).reduce((counts, book) => {
-    const status = book.readingStatus || 'UNKNOWN';
-    if (status in counts) counts[status as keyof typeof counts]++;
-    return counts;
-  }, { READ: 0, UNREAD: 0, READING: 0, UNKNOWN: 0 });
+
 
   const filteredAuthors = authors.filter(
     (author) =>
@@ -48,37 +44,30 @@ export default function LibraryPage() {
       <OnboardingModal />
       <CoverEnrichment authors={authors} onUpdated={sync} enabled={ready && preferences.autoCovers} />
       <div className="indexed-page max-w-6xl mx-auto px-5 sm:px-8 py-6">
-      <div className="collection-heading page-heading flex flex-wrap justify-between items-end gap-6">
+      <div className="collection-heading page-heading space-y-5">
         <div>
           <p className="page-kicker">Your personal collection</p><h1>My Library</h1>
-          {stats && (
-            <p className="page-subtitle">
-              {stats.bookCount} books by {stats.authorCount} authors
-            </p>
-          )}
+
         </div>
-        <div className="flex flex-wrap gap-2">
-          <Link href="/shopping" className="shopping-entry">Shopping mode</Link>
+        <div className="library-actions-row">
+          <div className="flex items-center gap-2">
           <Button onClick={() => router.push("/scan")} size="sm">
             <Icon name="scan" width="16" height="16" /> Scan
           </Button>
-          <Button
-            onClick={() => router.push("/library/add")}
-            variant="secondary"
-            size="sm"
-          >
-            <Icon name="plus" width="16" height="16" /> Add
-          </Button>
+          <ActionMenu label="Add books" add items={[
+            { label: 'Add book manually', href: '/library/add' },
+            { label: 'Import collection', href: '/library/import' },
+          ]} />
+          </div>
+          <ActionMenu label="Library actions" items={[
+            { label: 'Shopping mode', href: '/shopping' },
+            { label: 'Reading activity', href: '/activity' },
+            { label: 'Explore series', href: '/series' },
+            { label: 'Review metadata', href: '/library/review' },
+          ]} />
         </div>
       </div>
-      <section aria-label="Reading progress" className="reading-overview mb-6">
-        <div className="flex flex-wrap justify-between gap-2 text-sm mb-3"><strong>{reading.READ} of {stats?.bookCount ?? 0} books read</strong><span>{reading.READING} currently reading · {reading.UNREAD} unread · {reading.UNKNOWN} unknown</span></div>
-        <progress aria-label="Owned books read" value={reading.READ} max={stats?.bookCount || 1} className="w-full h-2 accent-blue-600" />
-        <div className="reading-overview-links"><Link href="/library/import" className="text-sm text-blue-600 mt-2 mr-5 inline-block hover:underline">Import books ↗</Link><Link href="/library/review" aria-label="Review metadata" className="text-sm text-blue-600 mt-2 mr-5 inline-block hover:underline">Metadata ↗</Link>
-        <Link href="/activity" aria-label="View reading activity" className="text-sm text-blue-600 mt-2 mr-5 inline-block hover:underline">Activity ↗</Link>
-        <button aria-label="Explore series and missing books" onClick={() => router.push('/series')} className="text-sm text-blue-600 mt-2 hover:underline">Series ↗</button></div>
-      </section>
-      {preferences.showCurrentlyReading && <CurrentlyReading authors={authors} onChanged={sync} />}
+      <LibraryOverview authors={authors} authorCount={stats?.authorCount ?? authors.length} showCurrentlyReading={preferences.showCurrentlyReading} onChanged={sync} />
       {isFromCache && (
         <div className="bg-blue-50 dark:bg-blue-900/20 text-blue-800 dark:text-blue-200 px-4 py-2 rounded-lg text-sm mb-4">
           📴 Viewing cached data from{" "}
@@ -106,7 +95,7 @@ export default function LibraryPage() {
         Show series details
       </label>
       </div>
-      {preferences.libraryView === "shelves" && <p className="text-sm text-gray-500 dark:text-gray-400 mb-5">Hover over a cover to enlarge it and see its title and author. Move the mouse near either edge to scroll, or use the arrow buttons to move faster. You can also swipe, or focus a row and use the arrow keys.</p>}
+      {preferences.libraryView === "shelves" && <details className="shelf-tips mb-5"><summary>Bookshelf tips</summary><p>Hover over a cover to enlarge it and see its title and author. Move near either edge to scroll, use the arrow buttons, or swipe. You can also focus a row and use the arrow keys.</p></details>}
       {preferenceError && <p role="status" className="text-sm text-amber-700 mb-4">{preferenceError}</p>}
       {filteredAuthors.length === 0 ? (
         <div className="text-center py-12 text-gray-500">
