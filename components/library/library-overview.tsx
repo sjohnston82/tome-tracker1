@@ -69,7 +69,7 @@ export function LibraryOverview({ authors, authorCount, showCurrentlyReading, on
     <div className="library-overview-header">
       <h2>Reading overview</h2>
       <button type="button" className="overview-collapse" aria-expanded={expanded} aria-controls={`${id}-content`} aria-label={expanded ? 'Collapse reading overview' : 'Expand reading overview'} onClick={() => setExpanded(value => !value)}>
-        <span>{expanded ? 'Collapse' : 'Expand'}</span><Icon name="chevron" width="16" height="16" style={{ transform: expanded ? 'rotate(180deg)' : undefined }} />
+        <Icon name="chevron" width="16" height="16" style={{ transform: expanded ? 'rotate(180deg)' : undefined }} />
       </button>
     </div>
     <div id={`${id}-content`} hidden={!expanded}>

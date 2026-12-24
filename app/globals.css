@@ -292,8 +292,8 @@ h2 { letter-spacing: -.025em; }
 .action-menu-panel :is(a, button):is(:hover, :focus-visible) { background: var(--accent-soft); color: var(--accent); outline-offset: -2px; }
 .library-overview { background: var(--surface); border: 1px solid var(--line); border-radius: 1rem; overflow: hidden; }
 .library-overview-header { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: .9rem 1.25rem; }
-.library-overview-header h2 { font-size: .75rem; font-weight: 600; color: var(--muted); letter-spacing: .04em; }
-.overview-collapse { display: inline-flex; align-items: center; gap: .45rem; min-height: 2.5rem; padding: .3rem; font-size: .75rem; color: var(--muted); }
+.library-overview-header h2 { font-size: calc(.75rem + 2pt); font-weight: 600; color: var(--muted); letter-spacing: .04em; }
+.overview-collapse { display: inline-flex; align-items: center; justify-content: center; min-width: 2.5rem; gap: .45rem; min-height: 2.5rem; padding: .3rem; font-size: .75rem; color: var(--muted); }
 .overview-tabs { display: flex; padding-inline: 1.25rem; gap: 1.25rem; border-bottom: 1px solid var(--line); }
 .overview-tabs [role="tab"] { position: relative; padding: .65rem 0 .8rem; color: var(--muted); font-size: .85rem; font-weight: 500; }
 .overview-tabs [aria-selected="true"] { color: var(--accent); }
