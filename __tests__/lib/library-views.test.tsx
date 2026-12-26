@@ -2,15 +2,26 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { CacheOwnerProvider } from '@/lib/offline/owner';
 import { PreferencesProvider } from '@/lib/preferences';
+const libraryState = vi.hoisted(() => ({ loading: false, error: null as string | null, empty: false }));
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
-vi.mock('@/lib/hooks/useLibrary', () => ({ useLibrary: () => ({ loading: false, error: null, authors: [{ id: 'p', name: 'Terry Pratchett', books: [{ id: 'book', title: 'A Novel' }] }, { id: 'c', name: 'Arthur C. Clarke', books: [{ id: 'other-book', title: 'Space Novel' }] }], stats: { bookCount: 2, authorCount: 2 }, sync: vi.fn(), isFromCache: false }) }));
+vi.mock('@/lib/hooks/useLibrary', () => ({ useLibrary: () => ({ loading: libraryState.loading, error: libraryState.error, authors: libraryState.empty ? [] : [{ id: 'p', name: 'Terry Pratchett', books: [{ id: 'book', title: 'A Novel' }] }, { id: 'c', name: 'Arthur C. Clarke', books: [{ id: 'other-book', title: 'Space Novel' }] }], stats: { bookCount: 2, authorCount: 2 }, sync: vi.fn(), isFromCache: false }) }));
 vi.mock('@/components/library/cover-enrichment', () => ({ CoverEnrichment: () => null }));
 vi.mock('@/components/library/currently-reading', () => ({ CurrentlyReading: () => null }));
 vi.mock('@/components/onboarding/onboarding-modal', () => ({ OnboardingModal: () => null }));
 import LibraryPage from '@/app/library/page';
 const view = (owner = 'owner') => <CacheOwnerProvider userId={owner}><PreferencesProvider><LibraryPage /></PreferencesProvider></CacheOwnerProvider>;
-beforeEach(() => { localStorage.clear(); sessionStorage.clear(); vi.spyOn(window, 'scrollTo').mockImplementation(() => {}); }); afterEach(() => { cleanup(); vi.restoreAllMocks(); });
+beforeEach(() => { Object.assign(libraryState, { loading: false, error: null, empty: false }); localStorage.clear(); sessionStorage.clear(); vi.spyOn(window, 'scrollTo').mockImplementation(() => {}); }); afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 describe('library view switching', () => {
+  it('keeps manual entry mounted while an empty library refreshes or fails to refresh', async () => {
+    libraryState.empty = true;
+    const { rerender } = render(view());
+    fireEvent.click(screen.getByRole('button', { name: 'Add books' })); fireEvent.click(screen.getByRole('menuitem', { name: 'Add book manually' }));
+    fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'An unsaved book' } });
+    libraryState.loading = true; rerender(view());
+    expect(screen.getByRole('dialog', { name: 'Add a book' })).toBeDefined();
+    libraryState.loading = false; libraryState.error = 'Failed to load library'; rerender(view());
+    expect((screen.getByLabelText('Title') as HTMLInputElement).value).toBe('An unsaved book');
+  });
   it('switches between dropdowns and shelves and remembers the choice after remount', async () => {
     const { unmount } = render(view()); await waitFor(() => expect(screen.getByRole('button', { name: 'Book shelves' }).hasAttribute('disabled')).toBe(false));
     expect(screen.getByRole('button', { name: 'Author list' }).getAttribute('aria-pressed')).toBe('true');

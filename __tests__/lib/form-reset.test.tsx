@@ -37,7 +37,9 @@ describe('successful form resets', () => {
     render(<ManualAddPage />)
     enter('Title', 'My book'); enter('Author', 'An Author'); enter('Publisher', 'My publisher'); submit()
     if (success) {
-      await waitFor(() => expect(mocks.push).toHaveBeenCalledWith('/library/book/saved'))
+      await screen.findByRole('region', { name: 'Book added' })
+      fireEvent.click(screen.getByRole('button', { name: 'Add another' }))
+      await waitFor(() => expect(value('Title')).toBe(''))
       for (const input of document.querySelectorAll('input')) expect(input.value).toBe('')
     } else {
       await screen.findByText('Save failed')

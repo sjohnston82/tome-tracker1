@@ -91,13 +91,18 @@ export default function SeriesPage() {
     <div className="page-heading flex flex-wrap justify-between items-end gap-4 mb-6">
       <div><p className="page-kicker">Every book, every chapter</p><h1 className="text-3xl font-bold mt-1">The whole story</h1><p className="page-subtitle">Your shelves, your reading progress, and the books still to find.</p></div>
       <ActionMenu label="Series actions" items={[
+        ...(ownershipSuggestions.length ? [{ label: `Review suggested ownership (${ownershipSuggestions.length})`, onSelect: () => {
+          const first = ownershipSuggestions[0];
+          setSelected(first.seriesId); setFilter('ownership'); setSearch(''); setReviewWorkId(first.workId);
+          requestAnimationFrame(() => document.getElementById(`series-details-${first.seriesId}`)?.scrollIntoView({ block: 'start', behavior: 'auto' }));
+        } }] : []),
         { label: 'Shopping mode', href: '/shopping' },
         { label: 'Import collection', href: '/library/import' },
         { label: 'Merge duplicate series', href: '/series/merge' },
         { label: 'Import series checklist (JSON)', onSelect: () => setShowImport(value => !value) },
       ]} />
     </div>
-    {ownershipSuggestions.length > 0 && <div className="mb-4"><Button variant="secondary" onClick={() => { const first = ownershipSuggestions[0]; setSelected(first.seriesId); setFilter('ownership'); setSearch(''); setReviewWorkId(first.workId); requestAnimationFrame(() => document.getElementById(`series-details-${first.seriesId}`)?.scrollIntoView({ block: 'start', behavior: 'auto' })) }}>Review suggested ownership ({ownershipSuggestions.length})</Button></div>}
+
     {!online && <p role="status" className="mb-4 text-amber-700">You are offline. Series changes need an internet connection; your cached library is available in Library.</p>}
     {error && <p role="alert" className="mb-4 rounded-lg bg-red-50 text-red-700 p-3">{error}</p>}
     {notice && <p role="status" className="mb-4 rounded-lg bg-green-50 text-green-800 p-3">{notice}</p>}
