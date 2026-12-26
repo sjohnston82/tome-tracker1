@@ -374,7 +374,8 @@ h2 { letter-spacing: -.025em; }
 .onboarding-install section p { font-size: .8rem; line-height: 1.65; }
 .onboarding-install-note { color: var(--muted); font-size: .75rem; line-height: 1.6; }
 .onboarding-install-link { display: inline-block; color: var(--accent); font-size: .85rem; font-weight: 500; text-decoration: underline; text-underline-offset: 3px; }
-.book-details-dialog { width: 48rem; }
+.book-details-dialog, .series-checklist-dialog { width: 48rem; }
+.series-checklist-dialog > .manual-add-heading { position: sticky; top: -1.5rem; z-index: 3; padding-block: .5rem; background: var(--surface); }
 .book-details-dialog > .manual-add-heading { position: sticky; top: -1.5rem; z-index: 3; padding-block: .5rem; background: var(--surface); }
 .book-details-summary { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: 1.5rem; margin-bottom: 1.5rem; }
 .book-details-summary h3 { font-family: var(--font-editorial), Georgia, serif; font-size: clamp(1.5rem, 4vw, 2rem); line-height: 1.2; overflow-wrap: anywhere; }
@@ -393,6 +394,8 @@ h2 { letter-spacing: -.025em; }
 .book-details-footer a { text-decoration: underline; text-underline-offset: 3px; }
 @media (max-width: 639px) {
   .manual-add-dialog.book-details-dialog { height: calc(100dvh - max(1rem, env(safe-area-inset-top))); max-height: calc(100dvh - max(1rem, env(safe-area-inset-top))); }
+  .manual-add-dialog.series-checklist-dialog { max-height: calc(100dvh - max(1rem, env(safe-area-inset-top))); }
+  .series-checklist-dialog > .manual-add-heading { top: -.65rem; }
   .book-details-dialog > .manual-add-heading { top: -.65rem; }
   .book-details-summary { gap: 1rem; }
   .book-details-summary > :first-child { width: 6rem; height: 9rem; }

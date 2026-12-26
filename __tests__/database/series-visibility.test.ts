@@ -14,30 +14,30 @@ let owner: string, other: string
 beforeEach(async () => { owner = (await prisma.user.create({ data: { email: `visibility-${crypto.randomUUID()}@example.test`, passwordHash: 'test-only' } })).id; other = (await prisma.user.create({ data: { email: `visibility-other-${crypto.randomUUID()}@example.test`, passwordHash: 'test-only' } })).id })
 afterEach(async () => { await prisma.user.deleteMany({ where: { id: { in: [owner, other].filter(Boolean) } } }) })
 afterAll(() => prisma.$disconnect())
-const prefs = { showHidden: false, showUnowned: false, selected: null }
+const prefs = { showUnowned: false, selected: null }
 async function set(id: string, mode: 'automatic' | 'following' | 'hidden') { const series = (await listSeries(owner)).find(item => (item.sourceSeriesIds ?? [item.id]).includes(id))!; return setSeriesVisibility(owner, id, { mode, version: series.visibilityVersion! }) }
-describe('persistent series shelf preferences', () => {
-  it('follows an empty series without creating owned copies', async () => {
+describe('legacy series preference compatibility', () => {
+  it('preserves legacy following records without promoting unowned series or creating copies', async () => {
     const series = await prisma.series.create({ data: { userId: owner, name: 'A future collection' } })
     expect(isSeriesVisible((await listSeries(owner))[0], prefs)).toBe(false)
     await set(series.id, 'following')
-    expect(isSeriesVisible((await listSeries(owner))[0], prefs)).toBe(true)
+    expect(isSeriesVisible((await listSeries(owner))[0], prefs)).toBe(false)
     expect(await prisma.book.count({ where: { userId: owner } })).toBe(0)
     await set(series.id, 'automatic')
     expect(isSeriesVisible((await listSeries(owner))[0], prefs)).toBe(false)
   })
-  it('hides owned shelves and restores them while preserving all book and reading data', async () => {
+  it('ignores legacy hidden and following settings while preserving book and reading data', async () => {
     await applyCollectionImport(owner, collectionFixture())
     const before = await exportBackup(owner), series = (await listSeries(owner))[0]
     await set(series.id, 'hidden')
     const hidden = (await listSeries(owner))[0]
-    expect(isSeriesVisible(hidden, { ...prefs, selected: series.id, showUnowned: true })).toBe(false)
-    expect(isSeriesVisible(hidden, { ...prefs, showHidden: true })).toBe(true)
+    expect(isSeriesVisible(hidden, { ...prefs, selected: series.id, showUnowned: true })).toBe(true)
+    expect(isSeriesVisible(hidden, prefs)).toBe(true)
     const after = await exportBackup(owner)
     expect(after.books).toEqual(before.books); expect(after.works).toEqual(before.works); expect(after.contents).toEqual(before.contents)
     await set(series.id, 'following')
     await prisma.book.deleteMany({ where: { userId: owner } })
-    expect(isSeriesVisible((await listSeries(owner))[0], prefs)).toBe(true)
+    expect(isSeriesVisible((await listSeries(owner))[0], prefs)).toBe(false)
   })
   it('updates every displayed alias together and blocks cross-account writes', async () => {
     const work = await prisma.work.create({ data: { userId: owner, title: 'No Life Forsaken', authorName: 'Steven Erikson' } })

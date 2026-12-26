@@ -1,5 +1,6 @@
 import { checklistStats, type ChecklistSeries } from './checklist'
-export function isSeriesVisible(series: ChecklistSeries, options: { showUnowned: boolean; showHidden: boolean; selected: string | null }): boolean {
-  if (series.visibility === 'hidden') return options.showHidden
-  return options.showUnowned || series.visibility === 'following' || series.id === options.selected || checklistStats(series).owned > 0
+export function isSeriesVisible(series: ChecklistSeries, options: { showUnowned: boolean; selected: string | null }): boolean {
+  // Series tracking is derived from physical ownership. Legacy shelf preferences
+  // remain stored for compatibility, but no longer hide or follow a series.
+  return options.showUnowned || series.id === options.selected || checklistStats(series).owned > 0
 }

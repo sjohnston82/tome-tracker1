@@ -44,20 +44,20 @@ describe('shopping persistence and duplicate prevention', () => {
     expect(result.books.find(book => book.id === owned)?.includedTitles).toContain(content.title);
     expect(result.items.filter(item => !item.ownedBookId).map(item => item.title)).toEqual(['The Missing Novel']);
   });
-  it('respects hidden and followed shelves without reviving abandoned catalog series', async () => {
+  it('uses ownership instead of retired shelf preferences without reviving abandoned catalog series', async () => {
     const initial = (await listSeries(owner))[0];
     await setSeriesVisibility(owner, initial.id, { mode: 'hidden', version: initial.visibilityVersion! });
-    expect((await getShoppingSnapshot(owner)).items).toEqual([]);
+    expect((await getShoppingSnapshot(owner)).items.map(item => item.workId)).toEqual([missing]);
     await saveWishlist(owner, input());
     const explicit = await getShoppingSnapshot(owner);
-    expect(explicit.items).toHaveLength(1); expect(explicit.items[0].series).toEqual([]);
+    expect(explicit.items).toHaveLength(1); expect(explicit.items[0].series.map(series => series.id)).toEqual([initial.id]);
     const extra = await prisma.work.create({ data: { userId: owner, title: 'Another Story', authorName: 'A Writer' } });
     const shelf = await prisma.series.create({ data: { userId: owner, name: 'A Future Shelf' } });
     await prisma.seriesEntry.create({ data: { seriesId: shelf.id, workId: extra.id } });
     expect((await getShoppingSnapshot(owner)).items.some(item => item.workId === extra.id)).toBe(false);
     const current = (await listSeries(owner)).find(item => item.id === shelf.id)!;
     await setSeriesVisibility(owner, shelf.id, { mode: 'following', version: current.visibilityVersion! });
-    expect((await getShoppingSnapshot(owner)).items.some(item => item.workId === extra.id)).toBe(true);
+    expect((await getShoppingSnapshot(owner)).items.some(item => item.workId === extra.id)).toBe(false);
   });
   it('links a reviewed missing-series purchase to the actual work and leaves existing records untouched', async () => {
     const before = await prisma.book.findUnique({ where: { id: owned } }); const selected = await target();

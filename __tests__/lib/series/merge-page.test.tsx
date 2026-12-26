@@ -14,13 +14,13 @@ describe('reviewable series cleanup', () => {
   it('does not automatically retry a stale merge', async () => { await openPreview(); fireEvent.click(screen.getAllByRole('radio')[0]); fireEvent.click(screen.getByRole('checkbox')); fetcher.mockResolvedValueOnce({ ok: false, status: 409, json: async () => ({ message: 'Create a fresh preview.' }) }); fireEvent.click(screen.getByRole('button', { name: 'Confirm series merge' })); await screen.findByText('Create a fresh preview.'); expect(screen.queryByRole('region', { name: 'Merge preview' })).toBeNull(); expect(fetcher).toHaveBeenCalledTimes(3) })
 })
 
-it('requires a retained preference when one source is followed and the other hidden', async () => {
+it('merges legacy followed and hidden series without exposing retired shelf settings', async () => {
   const base = fetcher.getMockImplementation()! as (url: string, options?: { body?: string }) => Promise<unknown>
   fetcher.mockImplementation(async (url: string, options?: { body?: string }) => options?.body && JSON.parse(options.body).mode === 'preview' ? { ok: true, json: async () => ({ preview: { ...preview, targetVisibility: 'following', sourceVisibility: 'hidden' } }) } : base(url, options))
   await openPreview()
   fireEvent.click(screen.getAllByRole('radio')[0]); fireEvent.click(screen.getByRole('checkbox'))
-  expect((screen.getByRole('button', { name: 'Confirm series merge' }) as HTMLButtonElement).disabled).toBe(true)
-  fireEvent.change(screen.getByLabelText('Retained shelf preference'), { target: { value: 'following' } })
-  fireEvent.click(screen.getByRole('checkbox'))
+  expect(screen.queryByLabelText('Retained shelf preference')).toBeNull()
   expect((screen.getByRole('button', { name: 'Confirm series merge' }) as HTMLButtonElement).disabled).toBe(false)
+  fireEvent.click(screen.getByRole('button', { name: 'Confirm series merge' }))
+  await waitFor(() => expect(fetcher.mock.calls.some(call => call[1]?.body && JSON.parse(call[1].body).mode === 'apply' && JSON.parse(call[1].body).visibility === 'automatic')).toBe(true))
 })

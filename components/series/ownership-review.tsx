@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { useCacheOwner } from '@/lib/offline/owner';
 import type { OwnershipAction, OwnershipReview as Review } from '@/lib/series/ownership-types';
 const labels = { linked: 'Saved link', matched: 'Suggested match — needs confirmation', excluded: 'Rejected match', candidate: 'Not linked' };
-export function OwnershipReview({ workId, title, open, onToggle, disabled, onSaved }: { workId: string; title: string; open: boolean; onToggle: () => void; disabled: boolean; onSaved: () => Promise<void> }) {
+export function OwnershipReview({ workId, title, open, onToggle, disabled, onSaved, onBusyChange }: { workId: string; title: string; open: boolean; onToggle: () => void; disabled: boolean; onSaved: () => Promise<void>; onBusyChange?: (busy: boolean) => void }) {
   const owner = useCacheOwner(), epoch = useRef(0), submitting = useRef(false);
   const [reviewKey, setReviewKey] = useState('');
   const [review, setReview] = useState<Review | null>(null), [error, setError] = useState(''), [busy, setBusy] = useState(false), [refresh, setRefresh] = useState(0);
@@ -23,7 +23,7 @@ export function OwnershipReview({ workId, title, open, onToggle, disabled, onSav
   const current = reviewKey === `${owner}:${workId}` && review?.work.id === workId ? review : null;
   const confirm = async () => {
     if (!current || !intent || submitting.current || disabled) return;
-    submitting.current = true; setBusy(true); setError(''); const token = epoch.current;
+    submitting.current = true; setBusy(true); onBusyChange?.(true); setError(''); const token = epoch.current;
     try {
       const response = await fetch(`/api/works/${workId}/ownership`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...intent, version: current.version }) });
       const data = await response.json(); if (!response.ok) throw new Error(data.message ?? 'Ownership change could not be saved.');
@@ -32,7 +32,7 @@ export function OwnershipReview({ workId, title, open, onToggle, disabled, onSav
       setReview(data.review); setReviewKey(`${owner}:${workId}`); setIntent(null); setSelected(''); setSearch('');
       try { await onSaved(); } catch { if (token === epoch.current) setError('Ownership was saved, but the shelf could not refresh. Refresh this review or reload Series.'); }
     } catch (e) { if (token === epoch.current) { setIntent(null); setReview(null); setError(e instanceof Error ? e.message : 'The save could not be verified. Refresh this review to check whether it completed.'); } }
-    finally { if (token === epoch.current) { submitting.current = false; setBusy(false); } }
+    finally { onBusyChange?.(false); if (token === epoch.current) { submitting.current = false; setBusy(false); } }
   };
   const chosen = current?.copies.find(copy => copy.id === intent?.bookId);
   const candidates = current?.copies.filter(copy => copy.state === 'candidate' && `${copy.title} ${copy.author} ${copy.isbn13 ?? ''}`.toLowerCase().includes(search.toLowerCase())) ?? [];

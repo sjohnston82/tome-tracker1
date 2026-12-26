@@ -19,7 +19,7 @@ export function buildShoppingItems(wishes: Wish[], series: ChecklistSeries[], bo
     const key = ownershipIdentity(entry.work.title, entry.work.authorName);
     const editions = ownedEditions(entry);
     if (editions.length) owned.set(key, editions[0].id);
-    if (!isSeriesVisible(shelf, { showHidden: false, showUnowned: false, selected: null }) || editions.length) continue;
+    if (!isSeriesVisible(shelf, { showUnowned: false, selected: null }) || editions.length) continue;
     const group = entry.keepSeparate ? `separate:${entry.work.id}` : key;
     let item = works.get(group);
     if (!item) {
