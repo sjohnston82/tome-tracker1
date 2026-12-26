@@ -427,6 +427,38 @@ h2 { letter-spacing: -.025em; }
 .filter-panel-footer { display: flex; align-items: center; justify-content: flex-end; gap: 1rem; border-top: 1px solid var(--line); padding-top: 1rem; margin-top: .5rem; }
 .filter-clear { margin-right: auto; font-size: .8rem; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; }
 .filter-sheet-handle { display: none; }
+
+/* Review a single question at a time; optional catalog tidying stays separate. */
+.review-intro, .review-callout { padding: 1.2rem; border: 1px solid var(--line); border-radius: 1rem; background: var(--surface); }
+.review-callout { background: var(--accent-soft); }
+.review-sections { display: flex; gap: .5rem; flex-wrap: wrap; }
+.review-sections button { display: flex; align-items: center; justify-content: space-between; gap: .65rem; padding: .7rem .85rem; border: 1px solid var(--line); border-radius: .8rem; background: var(--surface); font-size: .85rem; }
+.review-sections button[aria-pressed='true'] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.review-section-count { font-size: .75rem; font-variant-numeric: tabular-nums; }
+.review-list { border-top: 1px solid var(--line); }
+.review-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; width: 100%; padding: 1.2rem .4rem; text-align: left; border-bottom: 1px solid var(--line); }
+.review-row:hover { background: var(--accent-soft); }
+.review-row-title, .review-row-author, .review-row-question, .review-row-context { display: block; overflow-wrap: anywhere; }
+.review-row-title { font-weight: 600; }
+.review-row-author { font-size: .85rem; color: var(--muted); margin-top: .15rem; }
+.review-row-question { font-size: .9rem; margin-top: .5rem; }
+.review-row-context { font-size: .75rem; color: var(--muted); margin-top: .25rem; }
+.review-row-open { flex-shrink: 0; font-size: .8rem; color: var(--accent); }
+.review-empty { padding: 1rem 0; color: var(--muted); }
+.metadata-review-dialog { width: 42rem; }
+.review-ownership { font-size: .8rem; color: var(--muted); }
+.review-comparison { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: .75rem; }
+.review-comparison > div { min-width: 0; border: 1px solid var(--line); border-radius: .85rem; padding: 1rem; background: var(--background); }
+.review-comparison dt { color: var(--muted); font-size: .8rem; }
+.review-comparison dd { margin-top: .4rem; font-weight: 600; overflow-wrap: anywhere; }
+.review-extra { color: var(--muted); font-size: .85rem; }
+.review-extra summary { text-decoration: underline; text-underline-offset: .2rem; }
+.review-confirm { padding: 1.1rem; border: 1px solid var(--accent); border-radius: 1rem; background: var(--accent-soft); }
+@media (max-width: 639px) {
+  .review-sections { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .metadata-review-dialog { width: 100%; }
+  .review-row { gap: .6rem; }
+}
 @media (max-width: 639px) {
   .library-filter-panel { inset: auto 0 0; width: 100%; max-width: none; max-height: 90dvh; border-radius: 1.25rem 1.25rem 0 0; padding: .65rem 1.25rem calc(1.25rem + env(safe-area-inset-bottom)); }
   .library-filter-panel::backdrop { background: #15291f55; }

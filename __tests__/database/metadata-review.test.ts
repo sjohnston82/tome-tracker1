@@ -22,6 +22,17 @@ async function imported() {
 }
 const resolve = (item: { id: string; version: string }, action: 'keep' | 'reopen' | 'source' | 'year' | 'confirm' | 'pin', extra = {}, userId = owner) => resolveMetadataReview(userId, { id: item.id, version: item.version, action, ...extra });
 describe('metadata review against disposable PostgreSQL', () => {
+  it('preserves historical ownership notes without offering decisions or writing library data', async () => {
+    const manifest = collectionFixture();
+    manifest.review.push({ code: 'OWNERSHIP_CONFLICT', sourceKey: missingKey, title: 'Second Novel', message: 'Checklist says OWNED; Excel matched 0 physical books.' });
+    await applyCollectionImport(owner, manifest);
+    const before = await exportBackup(owner), queue = await getMetadataReview(owner);
+    expect(queue.importNotes).toHaveLength(1);
+    expect(queue.items.some(item => item.code === 'OWNERSHIP_CONFLICT')).toBe(false);
+    expect(await resolveMetadataReview(owner, { id: queue.importNotes![0].id, version: '0'.repeat(64), action: 'keep' })).toEqual({ error: 'NOT_FOUND' });
+    const after = await exportBackup(owner);
+    expect(after.books).toEqual(before.books); expect(after.works).toEqual(before.works); expect(after.imports).toEqual(before.imports);
+  });
   it('persists keep/reopen decisions across import reruns and backup restore without overwriting corrections', async () => {
     const { manifest, bookId } = await imported();
     let item = (await getMetadataReview(owner)).items.find(item => item.code === 'PUBLICATION_CONFLICT' && item.href.includes(bookId))!;

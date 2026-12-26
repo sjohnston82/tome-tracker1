@@ -9,11 +9,25 @@ const data: ChecklistSeries = { id: 'series-one', name: 'A Series', description:
 ] }
 let fetcher: ReturnType<typeof vi.fn>
 beforeEach(() => {
+  window.history.replaceState({}, '', '/')
   fetcher = vi.fn(async (url: string, options?: { method?: string }) => ({ ok: true, status: 200, json: async () => url === '/api/series' ? { series: [data] } : url === '/api/library/sync' ? { authors: [{ name: 'An Author', books: [{ id: 'edition', title: 'An Omnibus' }] }] } : url === '/api/collection-import' ? { import: null } : { book: {} } }))
   vi.stubGlobal('fetch', fetcher)
 })
 afterEach(() => { cleanup(); vi.unstubAllGlobals() })
 describe('series checklist interface', () => {
+  it('opens a linked checklist once and allows normal selection afterward', async () => {
+    window.history.replaceState({}, '', '/series?series=series-one')
+    render(<SeriesPage />)
+    await screen.findByRole('region', { name: 'A Series checklist' })
+    fireEvent.click(screen.getByRole('button', { name: /^A Series/ }))
+    expect(screen.queryByRole('region', { name: 'A Series checklist' })).toBeNull()
+  })
+  it('opens the saved manifest import from a review link without selecting a series', async () => {
+    window.history.replaceState({}, '', '/series?import=1')
+    render(<SeriesPage />)
+    await screen.findByRole('heading', { name: 'Import your verified collection' })
+    expect(screen.queryByRole('region', { name: 'A Series checklist' })).toBeNull()
+  })
   it('starts with no series selected', async () => {
     render(<SeriesPage />)
     const button = await screen.findByRole('button', { name: /A Series/ })

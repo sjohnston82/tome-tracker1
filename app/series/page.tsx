@@ -4,7 +4,7 @@ import { bookSearchSuggestions } from '@/lib/books/search-suggestions';
 
 import Link from 'next/link'
 import { useUndo } from '@/components/library/undo-provider'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { checklistStats, ownedEditions, type ChecklistEntry, type ChecklistSeries } from '@/lib/series/checklist'
 import { Button } from '@/components/ui/button'
 import { isSeriesVisible } from '@/lib/series/shelf-preference'
@@ -52,6 +52,15 @@ export default function SeriesPage() {
   const [report, setReport] = useState<ImportReport | null>(null)
   const [showImport, setShowImport] = useState(false)
   const [online, setOnline] = useState(true)
+  const linkedReviewOpened = useRef(false)
+  useEffect(() => {
+    if (loading || linkedReviewOpened.current) return
+    linkedReviewOpened.current = true
+    const params = new URLSearchParams(window.location.search)
+    const linked = series.find(item => item.id === params.get('series') || item.sourceSeriesIds?.includes(params.get('series') ?? ''))
+    if (linked) setSelected(linked.id)
+    if (params.get('import') === '1') setShowImport(true)
+  }, [loading, series])
 
   const reload = useCallback(async () => {
     const data = await request<{ series: ChecklistSeries[] }>('/api/series')
