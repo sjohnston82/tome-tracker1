@@ -5,7 +5,7 @@ import { CurrentlyReading } from './currently-reading';
 import { Icon } from '@/components/ui/icon';
 
 type Author = { name: string; books: { id: string; title: string; readingStatus?: string; coverUrl?: string | null }[] };
-export function LibraryOverview({ authors, authorCount, showCurrentlyReading, onChanged }: { authors: Author[]; authorCount: number; showCurrentlyReading: boolean; onChanged: () => Promise<void> }) {
+export function LibraryOverview({ authors, authorCount, showCurrentlyReading, onChanged, onOpenBook }: { authors: Author[]; authorCount: number; showCurrentlyReading: boolean; onChanged: () => Promise<void>; onOpenBook?: (id: string) => void }) {
   const [expanded, setExpanded] = useState(true);
   const [selected, setSelected] = useState('reading');
   const [height, setHeight] = useState<number>();
@@ -93,7 +93,7 @@ export function LibraryOverview({ authors, authorCount, showCurrentlyReading, on
       }}>
         {tabs.map(tab => <div key={tab} id={`${id}-panel-${tab}`} role="tabpanel" aria-labelledby={`${id}-tab-${tab}`} aria-hidden={active !== tab} inert={active !== tab} tabIndex={active === tab ? 0 : -1} className="overview-panel">
           <div ref={tab === 'reading' ? reading : statistics} className="overview-panel-content">
-            {tab === 'reading' ? <CurrentlyReading authors={authors} onChanged={onChanged} /> : <div className="overview-statistics">
+            {tab === 'reading' ? <CurrentlyReading authors={authors} onChanged={onChanged} onOpenBook={onOpenBook} /> : <div className="overview-statistics">
               <p className="overview-total"><strong>{total}</strong> books <span>by {authorCount} authors</span></p>
               <div className="overview-read-progress"><span>{counts.READ} of {total} books read</span><span>{total ? Math.round(counts.READ / total * 100) : 0}%</span></div>
               <progress aria-label="Owned books read" value={counts.READ} max={total || 1} />

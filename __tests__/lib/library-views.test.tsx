@@ -12,7 +12,21 @@ import LibraryPage from '@/app/library/page';
 const view = (owner = 'owner') => <CacheOwnerProvider userId={owner}><PreferencesProvider><LibraryPage /></PreferencesProvider></CacheOwnerProvider>;
 beforeEach(() => { Object.assign(libraryState, { loading: false, error: null, empty: false }); localStorage.clear(); sessionStorage.clear(); vi.spyOn(window, 'scrollTo').mockImplementation(() => {}); }); afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 describe('library view switching', () => {
-  it.each(['list', 'shelves'])('opens quick editing in %s view and preserves search when dismissed', async libraryView => {
+  it.each(['list', 'shelves'])('opens book details from %s without losing the library search or expansion', async libraryView => {
+    localStorage.setItem('tome-preferences:owner', JSON.stringify({ libraryView }));
+    vi.stubGlobal('fetch', vi.fn().mockImplementation(async (url: string) => ({ ok: true, json: async () => url.endsWith('/reading') ? { session: null } : { book: { id: 'book', title: 'A Novel', author: { name: 'Terry Pratchett' }, readingStatus: 'READ', updatedAt: '2026-12-25T00:00:00.000Z', source: 'MANUAL', coverUrl: null } } })));
+    render(view()); await waitFor(() => expect(screen.getByRole('button', { name: libraryView === 'list' ? 'Author list' : 'Book shelves' }).getAttribute('aria-pressed')).toBe('true'));
+    fireEvent.change(screen.getByRole('combobox', { name: 'Search your library' }), { target: { value: 'Pratchett' } });
+    if (libraryView === 'list') fireEvent.click(screen.getByRole('button', { name: /Terry Pratchett/ }));
+    const link = screen.getByRole('link', { name: /A Novel/ }); fireEvent.click(link);
+    await screen.findByRole('heading', { name: 'A Novel' }); expect(screen.getByRole('dialog', { name: 'Book details' })).toBeDefined();
+    fireEvent.click(screen.getByRole('button', { name: 'Close book details' }));
+    expect(screen.queryByRole('dialog', { name: 'Book details' })).toBeNull(); expect(document.activeElement).toBe(link);
+    expect((screen.getByRole('combobox', { name: 'Search your library' }) as HTMLInputElement).value).toBe('Pratchett');
+    if (libraryView === 'list') expect(screen.getByRole('button', { name: /Terry Pratchett/ }).getAttribute('aria-expanded')).toBe('true');
+  });
+  it('opens quick editing in author list view and preserves search when dismissed', async () => {
+    const libraryView = 'list';
     localStorage.setItem('tome-preferences:owner', JSON.stringify({ libraryView }));
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => ({ book: { id: 'book', title: 'A Novel', author: { name: 'Terry Pratchett' }, updatedAt: '2026-12-25T00:00:00.000Z' } }) }));
     render(view()); await waitFor(() => expect(screen.getByRole('button', { name: libraryView === 'list' ? 'Author list' : 'Book shelves' }).getAttribute('aria-pressed')).toBe('true'));
@@ -20,6 +34,7 @@ describe('library view switching', () => {
     if (libraryView === 'list') fireEvent.click(screen.getByRole('button', { name: /Terry Pratchett/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Edit A Novel' })); await screen.findByLabelText('Title');
     expect(screen.getByRole('dialog', { name: 'Edit book' })).toBeDefined(); fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(screen.getByRole('dialog', { name: 'Book details' })).toBeDefined(); fireEvent.click(screen.getByRole('button', { name: 'Close book details' }));
     expect((screen.getByRole('combobox', { name: 'Search your library' }) as HTMLInputElement).value).toBe('Pratchett');
   });
   it('keeps manual entry mounted while an empty library refreshes or fails to refresh', async () => {
@@ -38,6 +53,7 @@ describe('library view switching', () => {
     expect(screen.queryByRole('link', { name: /A Novel/ })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Book shelves' }));
     expect(screen.getByRole('list', { name: 'Books under P' })).toBeDefined();
+    expect(screen.queryByRole('button', { name: 'Edit A Novel' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Book shelves' }).getAttribute('aria-pressed')).toBe('true');
     expect(JSON.parse(localStorage.getItem('tome-preferences:owner')!).libraryView).toBe('shelves');
     unmount(); render(view()); await screen.findByRole('list', { name: 'Books under P' });

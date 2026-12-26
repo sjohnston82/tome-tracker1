@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { readingProgress, type ProgressEntry, type ProgressSession } from '@/lib/reading/progress'
 import type { PageCountResult } from '@/lib/metadata/page-counts'
+import { useBookFormState } from './book-surface-state'
 
 const localTime = (date = new Date()) => new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16)
 const displayTime = (value: string) => new Date(value).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })
@@ -44,8 +45,11 @@ export function ReadingTracker({ bookId, status, onChanged }: { bookId: string; 
   const [lookupIsbn, setLookupIsbn] = useState<string | null>(null)
   const [editionOffset, setEditionOffset] = useState(0)
   const pageResultKey = useRef('')
+  const initialBaseline = useRef(status === 'READING' ? '' : '0')
+  useBookFormState(!loading && (showForm || newRead || (session ? total !== (session.totalPages?.toString() ?? '') || baseline !== String(session.baselinePage) : totalTouched.current || baseline !== initialBaseline.current)), busy)
 
   useEffect(() => {
+    initialBaseline.current = status === 'READING' ? '' : '0'
     setShowForm(false); setNewRead(false); setEditing(null); setPage(''); setNote(''); setTime(localTime()); setFinish(false); setUnit(null); setNotice('')
     setBrowseEditions(false); setIsbnSearch(''); setLookupIsbn(null); setEditionOffset(0); pageResultKey.current = ''; pending.current = { signature: '', id: '' }
   }, [bookId])

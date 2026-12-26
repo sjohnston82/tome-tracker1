@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
-import Link from "next/link";
+import { BookDetailsLink } from './book-details-link';
 import { sortAuthorBooks } from '@/lib/books/book-order';
 import { Icon } from '@/components/ui/icon';
 import { cn } from "@/lib/utils";
@@ -10,9 +10,9 @@ import { EditBookButton } from './edit-book-button';
 
 export function AuthorCard({
   author,
-  groupBySeries, defaultExpanded = false, bookSort = "series", expanded: controlledExpanded, onExpandedChange, onEditBook,
+  groupBySeries, defaultExpanded = false, bookSort = "series", expanded: controlledExpanded, onExpandedChange, onEditBook, onOpenBook,
 }: {
-  author: any; expanded?: boolean; onExpandedChange?: (expanded: boolean) => void; onEditBook?: (id: string) => void;
+  author: any; expanded?: boolean; onExpandedChange?: (expanded: boolean) => void; onEditBook?: (id: string) => void; onOpenBook?: (id: string) => void;
   groupBySeries: boolean; defaultExpanded?: boolean; bookSort?: "title" | "series" | "year";
 }) {
   const [localExpanded, setExpanded] = useState(defaultExpanded);
@@ -44,8 +44,7 @@ export function AuthorCard({
         <div id={panelId} hidden={!expanded} className="px-4 pb-4 border-t border-gray-100 dark:border-gray-700 space-y-2 mt-3">
           {sortAuthorBooks(author.books, bookSort).map((book: any) => (
             <div key={book.id} className="book-editable-row">
-            <Link
-              href={`/library/book/${book.id}`}
+            <BookDetailsLink bookId={book.id} onOpenBook={onOpenBook}
               className="flex items-center gap-3 p-2 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700/50"
             >
               <BookCover url={book.coverUrl} title={book.title} thumbnail />
@@ -57,7 +56,7 @@ export function AuthorCard({
                   </p>
                 )}
               </div>
-            </Link>
+            </BookDetailsLink>
             {onEditBook && <EditBookButton id={book.id} title={book.title} onEdit={onEditBook} />}
             </div>
           ))}

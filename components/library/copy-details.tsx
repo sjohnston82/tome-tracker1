@@ -3,16 +3,20 @@ import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useUndo } from './undo-provider';
+import { useBookFormState } from './book-surface-state';
 type Book = { id: string; updatedAt: string; shelfLocation?: string | null; format?: string | null; condition?: string | null; purchasePrice?: number | null; currency?: string | null; personalNotes?: string | null; loanedTo?: string | null; loanedAt?: string | null };
 export function CopyDetails({ book, onSaved }: { book: Book; onSaved: () => Promise<void> }) {
   const { offerUndo } = useUndo();
   const [version, setVersion] = useState(book.updatedAt);
   const [editing, setEditing] = useState(false), [busy, setBusy] = useState(false), [error, setError] = useState('');
   const [form, setForm] = useState({ shelfLocation: '', format: '', condition: '', price: '', currency: 'USD', personalNotes: '', loanedTo: '', loanedAt: '' });
+  const [original, setOriginal] = useState('');
+  useBookFormState(editing && JSON.stringify(form) !== original, busy);
   useEffect(() => { setEditing(false); setError(''); }, [book.id]);
   function start() {
     setVersion(book.updatedAt);
-    setForm({ shelfLocation: book.shelfLocation ?? '', format: book.format ?? '', condition: book.condition ?? '', price: book.purchasePrice == null ? '' : (book.purchasePrice / 100).toFixed(2), currency: book.currency ?? 'USD', personalNotes: book.personalNotes ?? '', loanedTo: book.loanedTo ?? '', loanedAt: book.loanedAt?.slice(0, 10) ?? '' }); setError(''); setEditing(true);
+    const draft = { shelfLocation: book.shelfLocation ?? '', format: book.format ?? '', condition: book.condition ?? '', price: book.purchasePrice == null ? '' : (book.purchasePrice / 100).toFixed(2), currency: book.currency ?? 'USD', personalNotes: book.personalNotes ?? '', loanedTo: book.loanedTo ?? '', loanedAt: book.loanedAt?.slice(0, 10) ?? '' };
+    setForm(draft); setOriginal(JSON.stringify(draft)); setError(''); setEditing(true);
   }
   return <section className="copy-details border rounded-xl p-4 my-5 space-y-3" aria-label="Your copy"><div className="flex justify-between items-center gap-3"><h2 className="text-lg">Your copy</h2>{!editing && <Button variant="secondary" size="sm" onClick={start}>Edit copy details</Button>}</div>
     {book.loanedTo && <p className="loan-badge">On loan to {book.loanedTo}{book.loanedAt ? ` · ${book.loanedAt.slice(0, 10)}` : ''}</p>}

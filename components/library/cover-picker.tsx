@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/input'
 import { coverLanguageLabel } from '@/lib/metadata/cover-language'
 import type { CoverOption } from '@/lib/metadata/cover-options'
 import { coverImageUrl, isBlankCover } from '@/lib/books/cover-image'
+import { useBookFormState } from './book-surface-state'
 
 export function CoverPicker({ book, onSaved }: { book: { id: string; title: string; author: { name: string }; coverUrl: string | null }; onSaved: () => Promise<void> }) {
   const [open, setOpen] = useState(false)
@@ -22,6 +23,7 @@ export function CoverPicker({ book, onSaved }: { book: { id: string; title: stri
   const [online, setOnline] = useState(true)
   const panel = useRef<HTMLDivElement>(null)
   const trigger = useRef<HTMLButtonElement>(null)
+  useBookFormState(open && selected !== null, saving)
 
   useEffect(() => {
     const update = () => setOnline(navigator.onLine)
@@ -65,7 +67,7 @@ export function CoverPicker({ book, onSaved }: { book: { id: string; title: stri
 
   return <div className="mb-6">
     <Button ref={trigger} variant="secondary" disabled={saving} aria-expanded={open} aria-controls="cover-picker" onClick={() => setOpen(value => !value)}>Choose cover</Button>
-    {open && <div id="cover-picker" ref={panel} tabIndex={-1} role="region" aria-label="Choose a book cover" className="border rounded-xl p-4 mt-3 space-y-4" onKeyDown={event => { if (event.key === 'Escape' && !saving) setOpen(false) }}>
+    {open && <div id="cover-picker" ref={panel} tabIndex={-1} role="region" aria-label="Choose a book cover" className="border rounded-xl p-4 mt-3 space-y-4" onKeyDown={event => { if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); if (!saving) setOpen(false) } }}>
       <div className="flex items-center justify-between gap-3"><h2 className="text-lg font-semibold">Choose a cover</h2><button disabled={saving} onClick={() => setOpen(false)} className="text-blue-600">Keep current cover</button></div>
       <p className="text-sm text-gray-600 dark:text-gray-400">Browse editions from Open Library and Google Books. ISBN matches appear first, followed by English editions when the language is known. Search changes here won’t change your book’s title or author.</p>
       {!online && <p role="status">Connect to the internet to search or change covers.</p>}

@@ -5,15 +5,17 @@ import { Input } from '@/components/ui/input';
 import { EditorDialog } from '@/components/ui/editor-dialog';
 import { updateBookSchema } from '@/lib/books/validation';
 import { extractIsbnFromBarcode } from '@/lib/books/isbn';
+import { useBookFormState } from './book-surface-state';
 
 type Book = { id: string; title: string; author: { name: string }; updatedAt: string; isbn13?: string | null; readingStatus?: string; shelfLocation?: string | null; publisher?: string | null; publicationYear?: number | null; seriesName?: string | null; seriesNumber?: number | null; tags?: string[]; genres?: string[] };
 const draftFor = (book: Book) => ({ title: book.title, authorName: book.author.name, isbn13: book.isbn13 ?? '', readingStatus: book.readingStatus ?? 'UNKNOWN', shelfLocation: book.shelfLocation ?? '', publisher: book.publisher ?? '', publicationYear: book.publicationYear == null ? '' : String(book.publicationYear), seriesName: book.seriesName ?? '', seriesNumber: book.seriesNumber == null ? '' : String(book.seriesNumber), tags: (book.tags ?? []).join(', '), genres: (book.genres ?? []).join(', ') });
 type Draft = ReturnType<typeof draftFor>;
 
-export function BookEditDialog({ bookId, onClose, onSaved }: { bookId: string; onClose: () => void; onSaved: () => void | Promise<void> }) {
+export function BookEditDialog({ bookId, onClose, onSaved, embedded = false }: { bookId: string; onClose: () => void; onSaved: () => void | Promise<void>; embedded?: boolean }) {
   const [book, setBook] = useState<Book | null>(null), [form, setForm] = useState<Draft | null>(null);
   const [loading, setLoading] = useState(true), [saving, setSaving] = useState(false), [saved, setSaved] = useState(false);
   const [error, setError] = useState(''), [notice, setNotice] = useState('');
+  const [discard, setDiscard] = useState(false);
   const lock = useRef(false), success = useRef<HTMLParagraphElement>(null);
   useEffect(() => {
     const controller = new AbortController();
@@ -33,6 +35,7 @@ export function BookEditDialog({ bookId, onClose, onSaved }: { bookId: string; o
   useEffect(() => { if (saved) success.current?.focus(); }, [saved]);
   const original = book ? draftFor(book) : null;
   const dirty = !!form && !!original && Object.keys(form).some(key => form[key as keyof Draft] !== original[key as keyof Draft]);
+  useBookFormState(!saved && dirty, saving);
   function change(field: keyof Draft, value: string) { setForm(previous => previous ? { ...previous, [field]: value } : previous); setError(''); }
   async function save(event: React.FormEvent) {
     event.preventDefault(); if (!book || !form || !original || lock.current || !dirty) return;
@@ -58,7 +61,9 @@ export function BookEditDialog({ bookId, onClose, onSaved }: { bookId: string; o
     } catch (cause) { setError(cause instanceof Error ? cause.message : 'Changes could not be saved. Your edits are still here.'); }
     finally { lock.current = false; setSaving(false); }
   }
-  return <EditorDialog title="Edit book" subtitle={book?.title ?? 'Book details'} dirty={!saved && dirty} busy={saving} onClose={onClose}>
+  const content = <>
+    {discard && <section className="space-y-4" aria-label="Unsaved book edits"><h3>Discard your changes?</h3><p>Your unsaved edits will be lost.</p><div className="flex gap-3"><Button type="button" autoFocus variant="secondary" onClick={() => setDiscard(false)}>Keep editing</Button><Button type="button" variant="danger" onClick={onClose}>Discard changes</Button></div></section>}
+    <div hidden={discard}>
     {loading ? <p role="status">Loading book details…</p> : saved ? <section className="space-y-4"><p ref={success} tabIndex={-1} role="status">Your changes were saved.</p>{notice && <p>{notice}</p>}<Button type="button" onClick={onClose}>Done</Button></section> : form ? <form onSubmit={save} className="space-y-4" onInvalidCapture={event => { (event.target as HTMLElement).closest('details')?.setAttribute('open', ''); }}>
       <fieldset disabled={saving} className="space-y-4">
         <Input autoFocus label="Title" required maxLength={500} value={form.title} onChange={event => change('title', event.target.value)} />
@@ -76,7 +81,9 @@ export function BookEditDialog({ bookId, onClose, onSaved }: { bookId: string; o
         </div></details>
       </fieldset>
       {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
-      <footer className="manual-add-footer"><Button type="button" variant="secondary" disabled={saving} onClick={event => { if (dirty) event.currentTarget.closest('dialog')?.querySelector<HTMLButtonElement>('.filter-close')?.click(); else onClose(); }}>Cancel</Button><Button type="submit" loading={saving} disabled={saving || !dirty}>Save changes</Button></footer>
+      <footer className="manual-add-footer"><Button type="button" variant="secondary" disabled={saving} onClick={event => { if (embedded && dirty) setDiscard(true); else if (dirty) event.currentTarget.closest('dialog')?.querySelector<HTMLButtonElement>('.filter-close')?.click(); else onClose(); }}>Cancel</Button><Button type="submit" loading={saving} disabled={saving || !dirty}>Save changes</Button></footer>
     </form> : <div className="space-y-4"><p role="alert">{error || 'Book not found.'}</p><Button type="button" variant="secondary" onClick={onClose}>Close</Button></div>}
-  </EditorDialog>;
+    </div>
+  </>;
+  return embedded ? content : <EditorDialog title="Edit book" subtitle={book?.title ?? 'Book details'} dirty={!saved && dirty} busy={saving} onClose={onClose}>{content}</EditorDialog>;
 }

@@ -2,12 +2,12 @@
 import { SearchInput } from '@/components/ui/search-input';
 import { bookSearchSuggestions } from '@/lib/books/search-suggestions';
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useCacheOwner } from '@/lib/offline/owner';
 import { useLibraryMemory } from '@/lib/hooks/use-library-memory';
 import { LibraryFilters } from '@/components/library/library-filters';
 import { ManualAddDialog } from '@/components/library/manual-add-dialog';
-import { BookEditDialog } from '@/components/library/book-edit-dialog';
+import { BookDetailsDialog } from '@/components/library/book-details-dialog';
 import { BulkEditor } from '@/components/library/bulk-editor';
 import { useRouter } from "next/navigation";
 import { useLibrary } from "@/lib/hooks/useLibrary";
@@ -31,7 +31,8 @@ export default function LibraryPage() {
   const { search } = memory.value;
   const [bulk, setBulk] = useState(false);
   const [manualAdd, setManualAdd] = useState(false);
-  const [editBookId, setEditBookId] = useState<string | null>(null);
+  const [openBook, setOpenBook] = useState<{ id: string; edit: boolean } | null>(null);
+  const searchControls = useRef<HTMLDivElement>(null);
   const setSearch = (value: string) => memory.update({ search: value });
   const groupBySeries = memory.value.groupBySeries ?? preferences.groupBySeries;
   const books = authors.flatMap(author => author.books.map((book: any) => ({ ...book, authorName: author.name })));
@@ -45,10 +46,10 @@ export default function LibraryPage() {
     (memory.value.availability === 'all' || (memory.value.availability === 'loan' ? !!book.loanedTo : !book.loanedTo))
   ) })).filter(author => author.books.length > 0);
 
-  if (loading && !authors.length && !manualAdd && !editBookId) {
+  if (loading && !authors.length && !manualAdd && !openBook) {
     return <BrandedLoading />;
   }
-  if (error && !manualAdd && !editBookId) {
+  if (error && !manualAdd && !openBook) {
     return <div className="text-center py-12 text-red-600">{error}</div>;
   }
 
@@ -83,15 +84,15 @@ export default function LibraryPage() {
       </div>
       {bulk && <BulkEditor key={owner} books={books} disabled={isFromCache || loading || !navigator.onLine} onChanged={sync} onClose={() => setBulk(false)} />}
       {manualAdd && <ManualAddDialog key={owner} onClose={() => setManualAdd(false)} onSaved={sync} />}
-      {editBookId && <BookEditDialog key={`${owner}:${editBookId}`} bookId={editBookId} onClose={() => setEditBookId(null)} onSaved={sync} />}
-      <LibraryOverview authors={authors} authorCount={stats?.authorCount ?? authors.length} showCurrentlyReading={preferences.showCurrentlyReading} onChanged={sync} />
+      {openBook && <BookDetailsDialog key={`${owner}:${openBook.id}`} bookId={openBook.id} initialEdit={openBook.edit} onClose={() => setOpenBook(null)} onChanged={sync} fallbackFocus={() => searchControls.current?.querySelector('input')?.focus()} />}
+      <LibraryOverview authors={authors} authorCount={stats?.authorCount ?? authors.length} showCurrentlyReading={preferences.showCurrentlyReading} onChanged={sync} onOpenBook={id => setOpenBook({ id, edit: false })} />
       {isFromCache && (
         <div className="bg-blue-50 dark:bg-blue-900/20 text-blue-800 dark:text-blue-200 px-4 py-2 rounded-lg text-sm mb-4">
           📴 Viewing cached data from{" "}
           {lastSynced ? new Date(lastSynced).toLocaleString() : "earlier"}
         </div>
       )}
-      <div className="library-search-controls">
+      <div className="library-search-controls" ref={searchControls}>
       <SearchInput
         suggestions={bookSearchSuggestions(authors.flatMap(author => author.books.map((book: any) => ({ ...book, authorName: author.name }))))}
         type="search"
@@ -127,7 +128,7 @@ export default function LibraryPage() {
           )}
         </div>
       ) : (
-        <AlphabeticalAuthors onEditBook={setEditBookId} key={`${ready}:${preferences.expandAuthors}`} expandedAuthors={memory.value.expandedAuthors} onExpandedChange={(id, expanded) => { const previous = memory.value.expandedAuthors ?? (preferences.expandAuthors ? authors.map(author => author.id) : []); memory.update({ expandedAuthors: expanded ? [...new Set([...previous, id])] : previous.filter(item => item !== id) }); }} authors={filteredAuthors} groupBySeries={groupBySeries} defaultExpanded={preferences.expandAuthors} bookSort={preferences.bookSort} view={preferences.libraryView} />
+        <AlphabeticalAuthors onOpenBook={id => setOpenBook({ id, edit: false })} onEditBook={id => setOpenBook({ id, edit: true })} key={`${ready}:${preferences.expandAuthors}`} expandedAuthors={memory.value.expandedAuthors} onExpandedChange={(id, expanded) => { const previous = memory.value.expandedAuthors ?? (preferences.expandAuthors ? authors.map(author => author.id) : []); memory.update({ expandedAuthors: expanded ? [...new Set([...previous, id])] : previous.filter(item => item !== id) }); }} authors={filteredAuthors} groupBySeries={groupBySeries} defaultExpanded={preferences.expandAuthors} bookSort={preferences.bookSort} view={preferences.libraryView} />
       )}
       </div>
     </>
