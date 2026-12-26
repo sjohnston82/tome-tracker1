@@ -35,6 +35,7 @@ export const PATCH = withAuth(async (request: NextRequest, session) => {
     const result = await updateBook(session.userId, id, input)
 
     if (!result.success) {
+      if (result.error === 'BOOK_CHANGED') return errorResponse('BOOK_CHANGED', 'This book changed elsewhere. Close and reopen the editor to review the latest details.', 409);
       if (result.error === 'NOT_FOUND') {
         return errorResponse('NOT_FOUND', 'Book not found', 404)
       }

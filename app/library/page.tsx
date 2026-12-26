@@ -7,6 +7,7 @@ import { useCacheOwner } from '@/lib/offline/owner';
 import { useLibraryMemory } from '@/lib/hooks/use-library-memory';
 import { LibraryFilters } from '@/components/library/library-filters';
 import { ManualAddDialog } from '@/components/library/manual-add-dialog';
+import { BookEditDialog } from '@/components/library/book-edit-dialog';
 import { BulkEditor } from '@/components/library/bulk-editor';
 import { useRouter } from "next/navigation";
 import { useLibrary } from "@/lib/hooks/useLibrary";
@@ -30,6 +31,7 @@ export default function LibraryPage() {
   const { search } = memory.value;
   const [bulk, setBulk] = useState(false);
   const [manualAdd, setManualAdd] = useState(false);
+  const [editBookId, setEditBookId] = useState<string | null>(null);
   const setSearch = (value: string) => memory.update({ search: value });
   const groupBySeries = memory.value.groupBySeries ?? preferences.groupBySeries;
   const books = authors.flatMap(author => author.books.map((book: any) => ({ ...book, authorName: author.name })));
@@ -43,10 +45,10 @@ export default function LibraryPage() {
     (memory.value.availability === 'all' || (memory.value.availability === 'loan' ? !!book.loanedTo : !book.loanedTo))
   ) })).filter(author => author.books.length > 0);
 
-  if (loading && !authors.length && !manualAdd) {
+  if (loading && !authors.length && !manualAdd && !editBookId) {
     return <BrandedLoading />;
   }
-  if (error && !manualAdd) {
+  if (error && !manualAdd && !editBookId) {
     return <div className="text-center py-12 text-red-600">{error}</div>;
   }
 
@@ -81,6 +83,7 @@ export default function LibraryPage() {
       </div>
       {bulk && <BulkEditor key={owner} books={books} disabled={isFromCache || loading || !navigator.onLine} onChanged={sync} onClose={() => setBulk(false)} />}
       {manualAdd && <ManualAddDialog key={owner} onClose={() => setManualAdd(false)} onSaved={sync} />}
+      {editBookId && <BookEditDialog key={`${owner}:${editBookId}`} bookId={editBookId} onClose={() => setEditBookId(null)} onSaved={sync} />}
       <LibraryOverview authors={authors} authorCount={stats?.authorCount ?? authors.length} showCurrentlyReading={preferences.showCurrentlyReading} onChanged={sync} />
       {isFromCache && (
         <div className="bg-blue-50 dark:bg-blue-900/20 text-blue-800 dark:text-blue-200 px-4 py-2 rounded-lg text-sm mb-4">
@@ -124,7 +127,7 @@ export default function LibraryPage() {
           )}
         </div>
       ) : (
-        <AlphabeticalAuthors key={`${ready}:${preferences.expandAuthors}`} expandedAuthors={memory.value.expandedAuthors} onExpandedChange={(id, expanded) => { const previous = memory.value.expandedAuthors ?? (preferences.expandAuthors ? authors.map(author => author.id) : []); memory.update({ expandedAuthors: expanded ? [...new Set([...previous, id])] : previous.filter(item => item !== id) }); }} authors={filteredAuthors} groupBySeries={groupBySeries} defaultExpanded={preferences.expandAuthors} bookSort={preferences.bookSort} view={preferences.libraryView} />
+        <AlphabeticalAuthors onEditBook={setEditBookId} key={`${ready}:${preferences.expandAuthors}`} expandedAuthors={memory.value.expandedAuthors} onExpandedChange={(id, expanded) => { const previous = memory.value.expandedAuthors ?? (preferences.expandAuthors ? authors.map(author => author.id) : []); memory.update({ expandedAuthors: expanded ? [...new Set([...previous, id])] : previous.filter(item => item !== id) }); }} authors={filteredAuthors} groupBySeries={groupBySeries} defaultExpanded={preferences.expandAuthors} bookSort={preferences.bookSort} view={preferences.libraryView} />
       )}
       </div>
     </>

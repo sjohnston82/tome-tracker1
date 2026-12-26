@@ -20,6 +20,8 @@ export const createBookSchema = z.object({
 export type CreateBookInput = z.infer<typeof createBookSchema>
 
 export const updateBookSchema = z.object({
+  expectedUpdatedAt: z.iso.datetime().optional(),
+  shelfLocation: z.string().trim().max(200).nullable().optional(),
   title: z.string().min(1).max(500).optional(),
   authorName: z.string().min(1).max(200).optional(),
   isbn13: z.string().length(13).regex(/^\d+$/).optional().nullable(),

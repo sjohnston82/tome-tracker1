@@ -6,12 +6,13 @@ import { sortAuthorBooks } from '@/lib/books/book-order';
 import { Icon } from '@/components/ui/icon';
 import { cn } from "@/lib/utils";
 import { BookCover } from '@/components/library/book-cover';
+import { EditBookButton } from './edit-book-button';
 
 export function AuthorCard({
   author,
-  groupBySeries, defaultExpanded = false, bookSort = "series", expanded: controlledExpanded, onExpandedChange,
+  groupBySeries, defaultExpanded = false, bookSort = "series", expanded: controlledExpanded, onExpandedChange, onEditBook,
 }: {
-  author: any; expanded?: boolean; onExpandedChange?: (expanded: boolean) => void;
+  author: any; expanded?: boolean; onExpandedChange?: (expanded: boolean) => void; onEditBook?: (id: string) => void;
   groupBySeries: boolean; defaultExpanded?: boolean; bookSort?: "title" | "series" | "year";
 }) {
   const [localExpanded, setExpanded] = useState(defaultExpanded);
@@ -42,8 +43,8 @@ export function AuthorCard({
       {(opened || expanded) && (
         <div id={panelId} hidden={!expanded} className="px-4 pb-4 border-t border-gray-100 dark:border-gray-700 space-y-2 mt-3">
           {sortAuthorBooks(author.books, bookSort).map((book: any) => (
+            <div key={book.id} className="book-editable-row">
             <Link
-              key={book.id}
               href={`/library/book/${book.id}`}
               className="flex items-center gap-3 p-2 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700/50"
             >
@@ -57,6 +58,8 @@ export function AuthorCard({
                 )}
               </div>
             </Link>
+            {onEditBook && <EditBookButton id={book.id} title={book.title} onEdit={onEditBook} />}
+            </div>
           ))}
         </div>
       )}

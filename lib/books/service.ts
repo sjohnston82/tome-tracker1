@@ -2,6 +2,8 @@ import { prisma } from '@/lib/db'
 import { CreateBookInput, UpdateBookInput } from './validation'
 import { normalizeToIsbn13 } from './isbn'
 import { findBookCover } from '@/lib/metadata/covers'
+import { Prisma } from '@prisma/client'
+import { retryTransaction } from '@/lib/transaction-retry'
 
 export async function createBook(userId: string, input: CreateBookInput, autoCovers = true) {
   const isbn13 = input.isbn13 ? normalizeToIsbn13(input.isbn13) : null
@@ -58,7 +60,12 @@ export async function updateBook(
   bookId: string,
   input: UpdateBookInput
 ) {
-  const existing = await prisma.book.findFirst({
+  if (input.expectedUpdatedAt) return retryTransaction(() => prisma.$transaction(tx => updateBookWithClient(tx, userId, bookId, input), { isolationLevel: 'Serializable' }));
+  return updateBookWithClient(prisma, userId, bookId, input);
+}
+
+async function updateBookWithClient(db: Prisma.TransactionClient, userId: string, bookId: string, input: UpdateBookInput) {
+  const existing = await db.book.findFirst({
     where: { id: bookId, userId },
   })
 
@@ -66,8 +73,10 @@ export async function updateBook(
     return { success: false, error: 'NOT_FOUND' }
   }
 
+  if (input.expectedUpdatedAt && existing.updatedAt.toISOString() !== input.expectedUpdatedAt) return { success: false, error: 'BOOK_CHANGED' };
+
   if (input.isbn13 && input.isbn13 !== existing.isbn13) {
-    const duplicate = await prisma.book.findUnique({
+    const duplicate = await db.book.findUnique({
       where: { userId_isbn13: { userId, isbn13: input.isbn13 } },
     })
 
@@ -78,13 +87,13 @@ export async function updateBook(
 
   // Validate work ownership before any author mutation.
   if (input.workId) {
-    const work = await prisma.work.findFirst({ where: { id: input.workId, userId }, select: { id: true } })
+    const work = await db.work.findFirst({ where: { id: input.workId, userId }, select: { id: true } })
     if (!work) return { success: false, error: 'WORK_NOT_FOUND' }
   }
 
   let authorId = existing.authorId
   if (input.authorName) {
-    const author = await prisma.author.upsert({
+    const author = await db.author.upsert({
       where: { userId_name: { userId, name: input.authorName } },
       update: {},
       create: { userId, name: input.authorName },
@@ -92,11 +101,11 @@ export async function updateBook(
     authorId = author.id
   }
 
-  const { authorName, ...bookData } = input
+  const { authorName, expectedUpdatedAt, ...bookData } = input
 
-  const book = await prisma.book.update({
-    where: { id: bookId },
-    data: { ...bookData, ...('coverUrl' in input ? { coverLocked: true } : {}), authorId, updatedAt: new Date() },
+  const book = await db.book.update({
+    where: { id: bookId, userId },
+    data: { ...bookData, ...('coverUrl' in input ? { coverLocked: true } : {}), authorId, updatedAt: new Date(Math.max(Date.now(), existing.updatedAt.getTime() + 1)) },
     include: { author: true },
   })
 

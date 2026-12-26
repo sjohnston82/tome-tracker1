@@ -364,6 +364,16 @@ h2 { letter-spacing: -.025em; }
 .manual-duplicates { background: var(--accent-soft); border-radius: .65rem; padding: .8rem; font-size: .8rem; }
 .manual-duplicates a { display: block; text-decoration: underline; margin-top: .5rem; }
 .manual-add-handle { display: none; }
+.book-editable-row { display: flex; align-items: center; gap: .4rem; }
+.book-editable-row > a { flex: 1; min-width: 0; }
+.book-quick-edit { display: inline-grid; place-items: center; flex-shrink: 0; width: 2.75rem; height: 2.75rem; border: 1px solid var(--line); border-radius: .75rem; color: var(--accent); background: var(--surface); box-shadow: 0 2px 8px #15291f15; }
+.book-quick-edit:hover { background: var(--accent-soft); }
+.book-quick-edit:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+[data-book-id] > .book-quick-edit { position: absolute; right: .2rem; top: .2rem; z-index: 12; }
+@media (hover: hover) and (pointer: fine) {
+  :is([data-book-id], .book-editable-row) > .book-quick-edit { opacity: 0; transition: opacity .15s; }
+  :is([data-book-id], .book-editable-row):is(:hover, :focus-within) > .book-quick-edit { opacity: 1; }
+}
 @media (max-width: 639px) {
   .manual-add-dialog { inset: auto 0 0; margin: 0; width: 100%; max-width: none; max-height: 92dvh; padding: .65rem 1.25rem calc(1.25rem + env(safe-area-inset-bottom)); border-radius: 1.25rem 1.25rem 0 0; }
   .manual-add-handle { display: block; width: 2.5rem; height: .25rem; margin: 0 auto .8rem; background: var(--line); border-radius: 1rem; }

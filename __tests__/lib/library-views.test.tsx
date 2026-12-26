@@ -10,8 +10,18 @@ vi.mock('@/components/library/currently-reading', () => ({ CurrentlyReading: () 
 vi.mock('@/components/onboarding/onboarding-modal', () => ({ OnboardingModal: () => null }));
 import LibraryPage from '@/app/library/page';
 const view = (owner = 'owner') => <CacheOwnerProvider userId={owner}><PreferencesProvider><LibraryPage /></PreferencesProvider></CacheOwnerProvider>;
-beforeEach(() => { Object.assign(libraryState, { loading: false, error: null, empty: false }); localStorage.clear(); sessionStorage.clear(); vi.spyOn(window, 'scrollTo').mockImplementation(() => {}); }); afterEach(() => { cleanup(); vi.restoreAllMocks(); });
+beforeEach(() => { Object.assign(libraryState, { loading: false, error: null, empty: false }); localStorage.clear(); sessionStorage.clear(); vi.spyOn(window, 'scrollTo').mockImplementation(() => {}); }); afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 describe('library view switching', () => {
+  it.each(['list', 'shelves'])('opens quick editing in %s view and preserves search when dismissed', async libraryView => {
+    localStorage.setItem('tome-preferences:owner', JSON.stringify({ libraryView }));
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => ({ book: { id: 'book', title: 'A Novel', author: { name: 'Terry Pratchett' }, updatedAt: '2026-12-25T00:00:00.000Z' } }) }));
+    render(view()); await waitFor(() => expect(screen.getByRole('button', { name: libraryView === 'list' ? 'Author list' : 'Book shelves' }).getAttribute('aria-pressed')).toBe('true'));
+    fireEvent.change(screen.getByRole('combobox', { name: 'Search your library' }), { target: { value: 'Pratchett' } });
+    if (libraryView === 'list') fireEvent.click(screen.getByRole('button', { name: /Terry Pratchett/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Edit A Novel' })); await screen.findByLabelText('Title');
+    expect(screen.getByRole('dialog', { name: 'Edit book' })).toBeDefined(); fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect((screen.getByRole('combobox', { name: 'Search your library' }) as HTMLInputElement).value).toBe('Pratchett');
+  });
   it('keeps manual entry mounted while an empty library refreshes or fails to refresh', async () => {
     libraryState.empty = true;
     const { rerender } = render(view());

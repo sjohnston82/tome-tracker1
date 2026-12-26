@@ -22,7 +22,7 @@ describe('book reading status and work ownership', () => {
   })
 
   it('does not link a book to another user\'s work', async () => {
-    db.book.findFirst.mockResolvedValue({ id: 'book-1', userId: 'owner', authorId: 'author-1', isbn13: null })
+    db.book.findFirst.mockResolvedValue({ id: 'book-1', userId: 'owner', authorId: 'author-1', isbn13: null, updatedAt: new Date() })
     db.work.findFirst.mockResolvedValue(null)
     const result = await updateBook('owner', 'book-1', { workId, authorName: 'Changed author' })
     expect(result.error).toBe('WORK_NOT_FOUND')
@@ -35,7 +35,7 @@ describe('book reading status and work ownership', () => {
   })
 
   it('persists a valid reading status', async () => {
-    db.book.findFirst.mockResolvedValue({ id: 'book-1', userId: 'owner', authorId: 'author-1', isbn13: null })
+    db.book.findFirst.mockResolvedValue({ id: 'book-1', userId: 'owner', authorId: 'author-1', isbn13: null, updatedAt: new Date() })
     db.book.update.mockResolvedValue({ id: 'book-1', readingStatus: 'READ' })
     const result = await updateBook('owner', 'book-1', { readingStatus: 'READ' })
     expect(result.success).toBe(true)
