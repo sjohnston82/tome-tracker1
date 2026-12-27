@@ -4,6 +4,7 @@ import { Inter, Lora } from "next/font/google";
 import { HomeScreenNotice } from "@/components/layout/home-screen-notice";
 import { Header } from "@/components/layout/header";
 import { MobileNav } from "@/components/layout/mobile-nav";
+import { RouteScroll } from '@/components/layout/route-scroll';
 import { OfflineBanner } from "@/components/offline/offline-banner";
 import { getSession } from "@/lib/auth/session";
 import { ThemeProvider } from '@/lib/hooks/useTheme';
@@ -57,6 +58,7 @@ export default async function RootLayout({
         <PreferencesProvider><UndoProvider>
         <OfflineBanner />
         <Header user={user} />
+        <RouteScroll />
         <main className={`app-main min-h-screen ${user ? 'pb-28 lg:pb-12' : 'pb-12'}`}><HomeScreenNotice />{children}</main>
         {user && <MobileNav />}
         </UndoProvider></PreferencesProvider></CacheOwnerProvider></ThemeProvider>

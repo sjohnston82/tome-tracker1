@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 type Filters = { search: string; status: string; location: string; availability: string; groupBySeries: boolean | null; expandedAuthors: string[] | null };
 const defaults: Filters = { search: '', status: 'all', location: 'all', availability: 'all', groupBySeries: null, expandedAuthors: null };
 export function parseLibraryMemory(value: unknown): Filters & { y: number } {
@@ -34,13 +34,19 @@ export function useLibraryMemory(owner: string | null, loaded: boolean) {
     window.addEventListener('pointerdown', cancel); window.addEventListener('wheel', cancel, { passive: true }); window.addEventListener('touchstart', cancel, { passive: true }); window.addEventListener('keydown', cancel);
     return () => { stopped = true; cancelAnimationFrame(frame); clearTimeout(timer); observer?.disconnect(); window.removeEventListener('pointerdown', cancel); window.removeEventListener('wheel', cancel); window.removeEventListener('touchstart', cancel); window.removeEventListener('keydown', cancel); };
   }, [key, ready, loaded]);
-  useEffect(() => {
-    const save = () => { if (restored.current !== key || current.current.key !== key) return; current.current.y = window.scrollY; try { sessionStorage.setItem(key, JSON.stringify({ ...current.current.value, y: current.current.y })); } catch { /* Storage may be unavailable. */ } };
+  useLayoutEffect(() => {
+    const persist = () => { if (restored.current !== key || current.current.key !== key) return; try { sessionStorage.setItem(key, JSON.stringify({ ...current.current.value, y: current.current.y })); } catch { /* Storage may be unavailable. */ } };
+    const save = () => { if (restored.current !== key || current.current.key !== key) return; current.current.y = window.scrollY; persist(); };
     window.addEventListener('scroll', save, { passive: true }); window.addEventListener('pagehide', save);
-    return () => { save(); window.removeEventListener('scroll', save); window.removeEventListener('pagehide', save); };
+    // Capture the exact position at navigation intent too: an animated scroll
+    // can finish between its last scroll event and a click/keyboard navigation.
+    window.addEventListener('pointerdown', save, true); window.addEventListener('keydown', save, true);
+    // Remove the outgoing page's listener before a new route resets scrolling.
+    // Reading window.scrollY in cleanup could save the next page's position.
+    return () => { persist(); window.removeEventListener('scroll', save); window.removeEventListener('pagehide', save); window.removeEventListener('pointerdown', save, true); window.removeEventListener('keydown', save, true); };
   }, [key]);
   const update = (changes: Partial<Filters>) => {
-    const next = { ...current.current.value, ...changes }; current.current.value = next; setState({ key, value: next });
+    const next = { ...current.current.value, ...changes }; current.current.value = next; current.current.y = window.scrollY; setState({ key, value: next });
     try { sessionStorage.setItem(key, JSON.stringify({ ...next, y: window.scrollY })); } catch { /* This visit still works. */ }
   };
   return { value: ready ? state.value : defaults, ready, update };

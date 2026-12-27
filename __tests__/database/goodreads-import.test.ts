@@ -4,6 +4,7 @@ import { prisma } from '@/lib/db';
 import { parseGoodreads } from '@/lib/import/goodreads/model';
 import { previewGoodreads, applyGoodreads } from '@/lib/import/goodreads/service';
 import { goodreadsCSV } from '../fixtures/goodreads';
+import { readFileSync } from 'node:fs';
 if (process.env.RUN_DATABASE_TESTS !== 'true' || !process.env.DATABASE_URL || !['localhost', '127.0.0.1'].includes(new URL(process.env.DATABASE_URL).hostname)) throw new Error('Goodreads tests require an explicitly enabled disposable local database.');
 let owner: string, other: string;
 const draft = () => parseGoodreads(goodreadsCSV(), 'goodreads.csv');
@@ -14,6 +15,22 @@ beforeEach(async () => {
 afterEach(async () => { await prisma.user.deleteMany({ where: { id: { in: [owner, other] } } }); });
 afterAll(() => prisma.$disconnect());
 describe('Goodreads transactional imports', () => {
+  it('imports the downloadable mock export and reruns it without extra books or wishlist entries', async () => {
+    const input = await parseGoodreads(readFileSync('examples/goodreads/mock-goodreads.csv', 'utf8'), 'mock-goodreads.csv');
+    const report = await previewGoodreads(owner, input);
+    expect(report.summary).toMatchObject({ library: 5, wishlist: 1, duplicates: 2, skipped: 1, review: 0 });
+    expect(await prisma.book.count({ where: { userId: owner } })).toBe(0);
+    const applied = await applyGoodreads(owner, report.token);
+    expect(applied.actualStatuses).toEqual({ READ: 2, UNREAD: 1, READING: 1, UNKNOWN: 1 });
+    expect(await prisma.book.count({ where: { userId: owner } })).toBe(5);
+    expect(await prisma.wishlistItem.count({ where: { userId: owner } })).toBe(1);
+    expect(await prisma.readingSession.count({ where: { book: { userId: owner } } })).toBe(0);
+    const rerun = await previewGoodreads(owner, input);
+    expect(rerun.summary).toMatchObject({ library: 0, wishlist: 0, review: 0 });
+    await applyGoodreads(owner, rerun.token);
+    expect(await prisma.book.count({ where: { userId: owner } })).toBe(5);
+    expect(await prisma.wishlistItem.count({ where: { userId: owner } })).toBe(1);
+  });
   it('previews without library changes, imports explicit ownership and wishlists, and makes concurrent confirmation idempotent', async () => {
     const report = await previewGoodreads(owner, await draft());
     expect(await prisma.book.count({ where: { userId: owner } })).toBe(0); expect(await prisma.wishlistItem.count({ where: { userId: owner } })).toBe(0);

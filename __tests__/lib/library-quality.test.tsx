@@ -43,6 +43,29 @@ describe('copy details and bulk editing', () => {
 });
 function Memory({ owner }: { owner: string }) { const memory = useLibraryMemory(owner, true); return <><input aria-label="Remembered search" value={memory.value.search} onChange={e => memory.update({ search: e.target.value, status: 'UNREAD', expandedAuthors: ['author-one'] })} /><output>{memory.value.status}</output></>; }
 describe('account-scoped library view memory', () => {
+  it('captures the final position when navigation starts between scroll events', async () => {
+    const original = Object.getOwnPropertyDescriptor(window, 'scrollY');
+    try {
+      Object.defineProperty(window, 'scrollY', { configurable: true, value: 640 });
+      render(<Memory owner="one" />); await waitFor(() => expect(window.scrollTo).toHaveBeenCalled());
+      fireEvent.scroll(window);
+      Object.defineProperty(window, 'scrollY', { configurable: true, value: 800 });
+      fireEvent.pointerDown(document.body);
+      expect(JSON.parse(sessionStorage.getItem('tome-library-view:one')!).y).toBe(800);
+    } finally { if (original) Object.defineProperty(window, 'scrollY', original); }
+  });
+  it('saves the outgoing library position instead of a new page scroll reset', async () => {
+    const original = Object.getOwnPropertyDescriptor(window, 'scrollY');
+    try {
+      Object.defineProperty(window, 'scrollY', { configurable: true, value: 640 });
+      const view = render(<Memory owner="one" />);
+      await waitFor(() => expect(window.scrollTo).toHaveBeenCalled());
+      fireEvent.scroll(window);
+      Object.defineProperty(window, 'scrollY', { configurable: true, value: 0 });
+      view.unmount();
+      expect(JSON.parse(sessionStorage.getItem('tome-library-view:one')!).y).toBe(640);
+    } finally { if (original) Object.defineProperty(window, 'scrollY', original); }
+  });
   it('restores search/filter/expansion state on return and keeps accounts separate', async () => {
     const { unmount } = render(<Memory owner="one" />); fireEvent.change(screen.getByLabelText('Remembered search'), { target: { value: 'Pratchett' } }); unmount();
     const result = render(<Memory owner="one" />); await waitFor(() => expect((screen.getByLabelText('Remembered search') as HTMLInputElement).value).toBe('Pratchett'));

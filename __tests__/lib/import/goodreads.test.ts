@@ -4,8 +4,27 @@ import { parseGoodreads } from '@/lib/import/goodreads/model';
 import { planGoodreads } from '@/lib/import/goodreads/plan';
 import { extractSeriesFromTitle } from '@/lib/import/goodreads';
 import { goodreadsCSV } from '../../fixtures/goodreads';
+import { readFileSync } from 'node:fs';
 const draft = () => parseGoodreads(goodreadsCSV(), 'goodreads.csv');
 describe('Goodreads parsing and safe import planning', () => {
+  it('previews the downloadable mock export with the documented ownership, wishlist and status counts', async () => {
+    const text = readFileSync('examples/goodreads/mock-goodreads.csv', 'utf8');
+    const input = await parseGoodreads(text, 'mock-goodreads.csv'), plan = planGoodreads(input, [], [], {});
+    expect(input.rows).toHaveLength(9);
+    expect(plan.summary).toEqual({ library: 5, wishlist: 1, reused: 0, skipped: 1, duplicates: 2, review: 0, statuses: { READ: 2, UNREAD: 1, READING: 1, UNKNOWN: 1 } });
+    expect(plan.ready).toBe(true);
+    expect(input.rows.every(row => row.title.startsWith('[TOME TEST]'))).toBe(true);
+    expect(input.rows[1].authorName.split(' / ')).toHaveLength(3);
+    expect(input.rows[8].title).toBe('[TOME TEST] Three Stories (Collected Edition)');
+  });
+  it('keeps confirmation blocked for the downloadable invalid-ISBN example until it is corrected', async () => {
+    const input = await parseGoodreads(readFileSync('examples/goodreads/mock-goodreads-needs-review.csv', 'utf8'), 'mock-goodreads-needs-review.csv');
+    const invalid = planGoodreads(input, [], [], {});
+    expect(invalid.ready).toBe(false); expect(invalid.summary).toMatchObject({ library: 1, wishlist: 0, review: 1 });
+    input.rows[1].isbn = '';
+    const corrected = planGoodreads(input, [], [], {});
+    expect(corrected.ready).toBe(true); expect(corrected.summary).toMatchObject({ library: 1, wishlist: 1, review: 0 });
+  });
   it('recognizes real export columns, quoted ISBNs, statuses, ownership and wishlist destinations', async () => {
     const input = await draft();
     expect(input.rows.map(row => row.destination)).toEqual(['library', 'wishlist', 'skip', 'library', 'library']);
