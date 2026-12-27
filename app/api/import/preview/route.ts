@@ -1,7 +1,6 @@
 import { NextRequest } from "next/server";
 import { withAuth } from "@/lib/api/withAuth";
 import { createPreview, createPreviewFromText } from "@/lib/import/parser";
-import { GOODREADS_MAPPING } from "@/lib/import/goodreads";
 import { successResponse, errorResponse, handleApiError } from "@/lib/api/response";
 
 export const POST = withAuth(async (request: NextRequest, session) => {
@@ -31,7 +30,7 @@ export const POST = withAuth(async (request: NextRequest, session) => {
     }
 
     if (preview.format === "goodreads") {
-      preview.suggestedMapping = GOODREADS_MAPPING;
+      return errorResponse('GOODREADS_IMPORT', 'Choose the Goodreads tab to import this file with reading statuses, wishlist choices and an ownership preview.', 400);
     }
 
     return successResponse({ preview });

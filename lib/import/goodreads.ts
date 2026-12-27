@@ -16,7 +16,7 @@ export function extractSeriesFromTitle(title: string): {
   seriesNumber?: number;
 } {
   const match = title.match(
-    /^(.+?)\s*\(([^,]+?)(?:,?\s*#?(\d+(?:\.\d+)?))?\)$/
+    /^(.+?)\s*\((.+?)(?:,\s*|\s+)#(\d+(?:\.\d+)?)\)$/
   );
 
   if (match) {

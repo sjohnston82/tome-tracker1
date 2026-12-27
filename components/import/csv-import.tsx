@@ -117,7 +117,7 @@ export default function ImportPage() {
           <div className="text-4xl mb-4">📁</div>
 
           <p className="text-gray-600 dark:text-gray-400 mb-4">
-            Upload a CSV file from Goodreads, StoryGraph, or your own spreadsheet
+            Upload a CSV file from StoryGraph or your own spreadsheet. For a Goodreads export, choose the Goodreads tab above.
           </p>
 
           <Button onClick={() => fileInputRef.current?.click()} loading={loading}>
@@ -132,7 +132,6 @@ export default function ImportPage() {
             <strong>Supported formats:</strong>
           </p>
           <ul className="list-disc ml-6">
-            <li>Goodreads export (My Books → Export)</li>
             <li>StoryGraph export</li>
             <li>Custom CSV with Title and Author columns</li>
           </ul>

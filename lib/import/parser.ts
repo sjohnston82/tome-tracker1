@@ -12,9 +12,9 @@ const COLUMN_MAPPINGS = {
 };
 
 export function detectFormat(headers: string[]): "goodreads" | "storygraph" | "csv" {
-  const headerSet = new Set(headers.map((header) => header.toLowerCase()));
+  const headerSet = new Set(headers.map((header) => header.trim().toLowerCase()));
 
-  if (headerSet.has("book id") && headerSet.has("bookshelves")) {
+  if (headerSet.has("book id") && (headerSet.has("bookshelves") || headerSet.has("exclusive shelf"))) {
     return "goodreads";
   }
 

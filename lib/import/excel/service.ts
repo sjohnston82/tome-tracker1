@@ -5,6 +5,7 @@ import { retryTransaction } from '@/lib/transaction-retry';
 import { draftSchema, ExcelImportError } from './model';
 import { libraryFingerprint, planExcelImport, type ExcelReport } from './plan';
 export const EXCEL_STAGE = 'excel-import:preview', EXCEL_LEDGER = 'excel-import:links';
+export { state as loadExcelState };
 async function state(tx: Prisma.TransactionClient, userId: string) {
   const [books, row] = await Promise.all([tx.book.findMany({ where: { userId }, include: { author: { select: { name: true } } } }), tx.collectionImport.findUnique({ where: { userId_dataset: { userId, dataset: EXCEL_LEDGER } }, select: { report: true } })]);
   const links: Record<string, string> = {};
