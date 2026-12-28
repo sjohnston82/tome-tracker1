@@ -53,7 +53,7 @@ export function GoodreadsImport() {
     finally { if (!signal?.aborted) { locked.current = false; setBusy(false); } }
   }
   const visible = (draft?.rows ?? []).filter(row => !onlyReview || report?.rows.find(result => result.row === row.row)?.action === 'review');
-  return <div className="max-w-5xl mx-auto px-5 sm:px-8 py-6 space-y-6">
+  return <div className="max-w-5xl mx-auto px-5 sm:px-8 pt-3 pb-6 space-y-6">
     <header className="page-heading"><p className="page-kicker">Bring your reading list with you</p><h1>Import from Goodreads</h1><p className="page-subtitle">Upload your export, decide where each book belongs, and preview before saving.</p></header>
     {!owner && <p>Sign in to import your books.</p>}{!online && <p role="status">Reconnect to upload or import. Your choices stay on this screen.</p>}{busy && <p role="status">Checking your Goodreads import…</p>}{error && <p role="alert" className="review-callout text-red-700">{error}</p>}
     <section className="shopping-readiness space-y-3"><h2>Choose your Goodreads export</h2><p className="text-sm">No Goodreads password or account connection is needed. Upload the original CSV without converting it to Excel or JSON.</p><label className="block text-sm font-medium">Goodreads CSV (up to 4 MB, 5,000 rows)<input className="block mt-2 max-w-full" type="file" accept=".csv,text/csv" disabled={disabled} onChange={event => void upload(event)} /></label>

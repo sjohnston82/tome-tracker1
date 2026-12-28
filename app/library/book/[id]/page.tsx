@@ -18,7 +18,7 @@ export default function BookDetailPage() {
   async function handleDelete() { const result = await deleteBook(); if (result.success) router.push('/library'); }
   if (loading) return <div className="text-center py-12">Loading...</div>;
   if (!book) return <div className="text-center py-12 text-red-600">{error || 'Not found'}</div>;
-  return <div className="max-w-2xl mx-auto px-4 py-6">
+  return <div className="max-w-2xl mx-auto px-4 pt-3 pb-6">
     {error && <p role="alert" className="text-red-700 mb-4">{error}</p>}
     <button onClick={() => router.push('/library')} className="text-blue-600 hover:underline mb-4">← Back</button>
     <div className="bg-white dark:bg-gray-800 rounded-lg border p-6">

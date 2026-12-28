@@ -49,7 +49,7 @@ export default function RecommendationsPage() {
     } catch (cause) { if (!signal?.aborted) setError(cause instanceof Error ? cause.message : 'Could not save.'); }
     finally { if (!signal?.aborted) { locked.current = false; setSaving(''); } }
   }
-  return <div className="max-w-6xl mx-auto px-5 sm:px-8 py-6 space-y-6"><header className="page-heading"><p className="page-kicker">The next good read</p><h1>Find your next book</h1><p className="page-subtitle">Highly rated discoveries across your chosen genres, plus the first missing books in a few of your series. Browse a short book summary, then save anything that catches your eye.</p><div className="flex flex-wrap gap-5 mt-4"><Link href="/wishlist" className="underline">Your wishlist</Link><Link href="/shopping" className="underline">Shopping mode</Link></div></header>
+  return <div className="max-w-6xl mx-auto px-5 sm:px-8 pt-3 pb-6 space-y-6"><header className="page-heading"><p className="page-kicker">The next good read</p><h1>Find your next book</h1><p className="page-subtitle">Highly rated discoveries across your chosen genres, plus the first missing books in a few of your series. Browse a short book summary, then save anything that catches your eye.</p><div className="flex flex-wrap gap-5 mt-4"><Link href="/wishlist" className="underline">Your wishlist</Link><Link href="/shopping" className="underline">Shopping mode</Link></div></header>
     {!owner ? <p><Link href="/login?redirect=%2Frecommendations" className="underline">Sign in for personal suggestions.</Link></p> : <>
       {error && <p role="alert">{error}</p>}{message && <p role="status" className="shopping-readiness">{message}</p>}
       {result?.warning && <p role="status">{result.warning}</p>}

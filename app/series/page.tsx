@@ -156,7 +156,7 @@ export default function SeriesPage() {
     </>
   }
 
-  return <div className="indexed-page max-w-6xl mx-auto px-5 sm:px-8 py-6">
+  return <div className="indexed-page max-w-6xl mx-auto px-5 sm:px-8 pt-3 pb-6">
     <div className="page-heading flex flex-wrap justify-between items-end gap-4 mb-6">
       <div><p className="page-kicker">Every book, every chapter</p><h1 className="text-3xl font-bold mt-1">The whole story</h1><p className="page-subtitle">Your shelves, your reading progress, and the books still to find.</p></div>
       <ActionMenu label="Series actions" items={[

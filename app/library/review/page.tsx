@@ -61,7 +61,7 @@ export default function MetadataReviewPage() {
   const sectionItems = (queue?.items ?? []).filter(item => inReviewSection(item, section));
   const filtered = sectionItems.filter(item => `${item.title} ${item.author} ${reviewPresentation(item).title} ${item.message} ${item.source ?? ''}`.toLowerCase().includes(search.toLowerCase()));
   const questions = queue?.items.filter(item => inReviewSection(item, 'attention')).length ?? 0;
-  return <div className="max-w-4xl mx-auto px-5 sm:px-8 py-6 space-y-6">
+  return <div className="max-w-4xl mx-auto px-5 sm:px-8 pt-3 pb-6 space-y-6">
     <header className="page-heading"><p className="page-kicker">A little care for your collection</p><h1 className="text-3xl font-bold mt-2">Metadata review</h1><p className="page-subtitle">Make your book details clearer, one question at a time. You decide what to keep.</p></header>
     <Link href="/library" className="inline-block text-sm underline">← Back to library</Link>
     {!owner ? <p>Sign in to review your catalog.</p> : !isOnline ? <p role="status">Reconnect to review or change metadata. Your downloaded library is still available offline.</p> : <>

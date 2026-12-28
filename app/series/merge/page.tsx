@@ -38,7 +38,7 @@ export default function SeriesMergePage() {
     finally { if (epoch.current === token) { saving.current = false; setBusy(false); } }
   };
   const ready = !!preview && preview.groups.every(group => !group.needsResolution || resolutions[group.id]) && !!descriptionChoice && confirmed;
-  return <div className="max-w-6xl mx-auto px-4 py-8 space-y-6">
+  return <div className="max-w-6xl mx-auto px-4 pt-4 pb-8 space-y-6">
     <Link href="/series" className="text-blue-600 underline">Back to Series</Link>
     <div><h1 className="text-3xl font-bold">Merge duplicate series</h1><p className="text-gray-500 mt-2">Compare the saved checklists, choose a canonical name, and resolve duplicates before saving one series. Original work records and physical-copy links are preserved.</p></div>
     {!online && <p role="status">You are offline. Merge previews and saves require a connection.</p>}

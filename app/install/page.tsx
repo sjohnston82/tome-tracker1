@@ -4,7 +4,7 @@ import Link from 'next/link';
 export const metadata: Metadata = { title: 'Install Tome Tracker', description: 'Add Tome Tracker to your iPhone, iPad or Android home screen.' };
 
 export default function InstallPage() {
-  return <div className="max-w-5xl mx-auto px-5 sm:px-8 py-8 space-y-8">
+  return <div className="max-w-5xl mx-auto px-5 sm:px-8 pt-4 pb-8 space-y-8">
     <header className="page-heading"><p className="page-kicker">Take your shelves with you</p><h1>Make room on your home screen.</h1><p className="page-subtitle">A quick setup for iPhone, iPad and Android. No app-store download needed.</p></header>
     <aside className="install-intro" aria-label="Intended app experience"><img src="/icons/tome-icon-v2-192.png" alt="" width={72} height={72} /><div><h2>Designed for the home screen</h2><p>Tome Tracker is meant to be installed and opened from its home-screen icon for everyday use. Use your browser to add it, then launch the app from your home screen.</p></div></aside>
     <div className="install-guide-grid">

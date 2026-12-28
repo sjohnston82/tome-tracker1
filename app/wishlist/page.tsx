@@ -85,7 +85,7 @@ export default function WishlistPage() {
   useEffect(() => { const refreshList = () => { void refresh(lifetime.current?.signal); }; window.addEventListener('tome-library-changed', refreshList); return () => window.removeEventListener('tome-library-changed', refreshList); }, [refresh]);
   const visible = items.filter(item => `${item.title} ${item.authorName} ${item.note}`.toLowerCase().includes(filter.toLowerCase())).sort((a, b) => sort === 'recent' ? b.createdAt.localeCompare(a.createdAt) : sort === 'title' ? a.title.localeCompare(b.title) : authorSortKey(a.authorName).localeCompare(authorSortKey(b.authorName)) || a.title.localeCompare(b.title));
   const editable = online && !cached && !busy;
-  return <div className="max-w-6xl mx-auto px-5 sm:px-8 py-6 space-y-6">
+  return <div className="max-w-6xl mx-auto px-5 sm:px-8 pt-3 pb-6 space-y-6">
     <header className="page-heading"><p className="page-kicker">For your next bookshop visit</p><h1 className="text-3xl font-bold">Wishlist</h1><p className="page-subtitle">Books to look for next time you browse the shelves. These are separate from books you own.</p><Link href="/shopping" className="shopping-entry">Open shopping mode →</Link><Link href="/recommendations" className="ml-4 text-sm underline">Find your next book</Link></header>
     {error && <p role="alert" className="rounded-lg bg-red-50 text-red-700 p-3">{error}</p>}
     {message && <p role="status" className="rounded-lg bg-blue-50 text-blue-800 p-3">{message}</p>}

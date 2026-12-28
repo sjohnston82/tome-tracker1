@@ -115,7 +115,7 @@ export default function ScanPage() {
 
   return (
     <OfflineGuard action="scan and add books">
-      <div className="max-w-xl mx-auto px-4 py-6 space-y-6">
+      <div className="max-w-xl mx-auto px-4 pt-3 pb-6 space-y-6">
         <div>
           <h1 className="text-2xl font-bold">Scan a book</h1>
           <p className="text-gray-600">Point your camera at a barcode</p>

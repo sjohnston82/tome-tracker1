@@ -96,7 +96,7 @@ export default function LibrarySearchPage() {
   };
 
   return (
-    <div className="max-w-3xl mx-auto px-4 py-6 space-y-6">
+    <div className="max-w-3xl mx-auto px-4 pt-3 pb-6 space-y-6">
       <div>
         <h1 className="text-2xl font-bold">Search online</h1>
         <p className="text-gray-600">Find a book and add it to your library</p>

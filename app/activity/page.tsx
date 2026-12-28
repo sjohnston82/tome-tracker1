@@ -48,7 +48,7 @@ export default function ActivityPage() {
   const selectedQuarter = data ? data.quarters[(quarter ?? (data.year === data.currentYear ? data.currentQuarter : ([...data.quarters].reverse().find(q => q.entries || q.completedReads)?.quarter ?? 4))) - 1] : null;
   const selectedMonth = data && month !== null ? data.months[month - 1] : null;
   const finished = data?.quarters.flatMap(q => q.finished) ?? [];
-  return <div className="max-w-6xl mx-auto px-5 sm:px-8 py-6 space-y-8">
+  return <div className="max-w-6xl mx-auto px-5 sm:px-8 pt-3 pb-6 space-y-8">
     <header className="page-heading"><p className="page-kicker">Your reading, recorded</p><h1 className="text-3xl font-bold mt-2">Reading Activity</h1><p className="page-subtitle">The books you finished, the pages you logged, and how your reading took shape.</p></header>
     {!userId ? <p>Sign in to view your reading activity. <Link href="/login" className="text-blue-600 underline">Sign in</Link></p> : !isOnline ? <div role="status" className="border rounded-xl p-5 space-y-2"><h2 className="font-semibold">Reading activity needs a connection</h2><p>Reconnect to load your latest logs and recaps. Your downloaded library is still available.</p><Link href="/library" className="text-blue-600 underline">Open library</Link></div> : <>
     {loading && <p role="status">Loading reading activity…</p>}

@@ -57,7 +57,7 @@ export default function LibraryPage() {
     <>
       <OnboardingModal />
       <CoverEnrichment authors={authors} onUpdated={sync} enabled={ready && preferences.autoCovers} />
-      <div className="indexed-page max-w-6xl mx-auto px-5 sm:px-8 py-6">
+      <div className="indexed-page max-w-6xl mx-auto px-5 sm:px-8 pt-3 pb-6">
       <div className="collection-heading page-heading space-y-5">
         <div>
           <p className="page-kicker">Your personal collection</p><h1>My Library</h1>

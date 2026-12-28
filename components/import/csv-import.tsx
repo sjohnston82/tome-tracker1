@@ -102,7 +102,7 @@ export default function ImportPage() {
 
   if (step === "upload") {
     return (
-      <div className="max-w-2xl mx-auto px-4 py-6">
+      <div className="max-w-2xl mx-auto px-4 pt-3 pb-6">
         <h1 className="text-2xl font-bold mb-6">Import Books</h1>
 
         <div className="bg-white dark:bg-gray-800 rounded-lg p-8 text-center border-2 border-dashed border-gray-300 dark:border-gray-600">
@@ -142,7 +142,7 @@ export default function ImportPage() {
 
   if (step === "mapping" && preview) {
     return (
-      <div className="max-w-2xl mx-auto px-4 py-6">
+      <div className="max-w-2xl mx-auto px-4 pt-3 pb-6">
         <h1 className="text-2xl font-bold mb-6">Import Books</h1>
 
         <div className="bg-white dark:bg-gray-800 rounded-lg p-6 mb-6">
@@ -254,7 +254,7 @@ export default function ImportPage() {
 
   if (step === "importing") {
     return (
-      <div className="max-w-2xl mx-auto px-4 py-6">
+      <div className="max-w-2xl mx-auto px-4 pt-3 pb-6">
         <h1 className="text-2xl font-bold mb-6">Import Books</h1>
 
         <div className="bg-white dark:bg-gray-800 rounded-lg p-8 text-center">
@@ -268,7 +268,7 @@ export default function ImportPage() {
 
   if (step === "complete" && result) {
     return (
-      <div className="max-w-2xl mx-auto px-4 py-6">
+      <div className="max-w-2xl mx-auto px-4 pt-3 pb-6">
         <h1 className="text-2xl font-bold mb-6">Import Complete</h1>
 
         <div className="bg-white dark:bg-gray-800 rounded-lg p-6 mb-6">
