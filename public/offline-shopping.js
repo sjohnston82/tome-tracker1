@@ -1,6 +1,17 @@
 // A public shell only: private data is read from an explicitly enabled device snapshot.
+// Kept self-contained so a cold offline launch needs no application bundle or network.
+export function canonicalIsbn(value) {
+  const digits = (value || '').replace(/[\s-]/g, '').toUpperCase();
+  if (/^\d{9}[\dX]$/.test(digits)) {
+    if ([...digits].reduce((sum, digit, index) => sum + (digit === 'X' ? 10 : Number(digit)) * (10 - index), 0) % 11) return null;
+    const prefix = '978' + digits.slice(0, 9);
+    return prefix + ((10 - [...prefix].reduce((sum, digit, index) => sum + Number(digit) * (index % 2 ? 3 : 1), 0) % 10) % 10);
+  }
+  return /^97[89]\d{10}$/.test(digits) && [...digits].reduce((sum, digit, index) => sum + Number(digit) * (index % 2 ? 3 : 1), 0) % 10 === 0 ? digits : null;
+}
 export function matches(item, term) {
-  return [item.title, item.authorName, item.note, ...(item.includedTitles || []), ...(item.series || []).map(link => link.name), item.isbn13, item.isbn10].filter(Boolean).some(value => value.toLowerCase().includes(term.toLowerCase().trim())) || (!!term.replace(/[\s-]/g, '') && [item.isbn13, item.isbn10].filter(Boolean).some(value => value.replace(/[\s-]/g, '') === term.replace(/[\s-]/g, '')));
+  const isbn = canonicalIsbn(term);
+  return [item.title, item.authorName, item.note, ...(item.includedTitles || []), ...(item.series || []).map(link => link.name), item.isbn13, item.isbn10].filter(Boolean).some(value => value.toLowerCase().includes(term.toLowerCase().trim())) || (!!isbn && [item.isbn13, item.isbn10].some(value => canonicalIsbn(value) === isbn));
 }
 export async function readDeviceCopy(factory = indexedDB) {
   const db = await new Promise((resolve, reject) => {
@@ -66,7 +77,8 @@ export async function showDeviceCopy() {
   try {
     const saved = await readDeviceCopy(); if (run !== generation) return;
     if (!saved) throw new Error('No shopping list is ready to reopen on this device. Connect, sign in and choose Save for shopping first.');
-    content.hidden = false; status.textContent = `Saved ${new Date(saved.savedAt).toLocaleString()}. Ownership checked ${new Date(saved.snapshot.syncedAt).toLocaleString()}. Read-only device copy; reconnect before buying.`;
+    const stale = Date.now() - Date.parse(saved.snapshot.syncedAt) > 24 * 60 * 60 * 1000;
+    content.hidden = false; status.textContent = `Saved ${new Date(saved.savedAt).toLocaleString()}. Ownership checked ${new Date(saved.snapshot.syncedAt).toLocaleString()} · ${saved.snapshot.books.length} physical books. ${stale ? 'This ownership check is more than a day old. ' : ''}Read-only device copy; reconnect before buying.`;
     const { items, books } = saved.snapshot;
     const draw = () => {
       const term = document.getElementById('wanted').value;

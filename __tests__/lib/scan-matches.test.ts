@@ -1,7 +1,21 @@
 import { describe, expect, it } from 'vitest';
-import { matchScannedBooks, type MatchableBook } from '@/lib/books/scan-matches';
+import { matchScannedBooks, matchScannedWishlist, type MatchableBook } from '@/lib/books/scan-matches';
 const book = (id: string, changes: Partial<MatchableBook> = {}): MatchableBook => ({ id, title: 'A Clash of Kings', author: { name: 'George R. R. Martin' }, isbn13: null, isbn10: null, publicationYear: 1998, coverUrl: null, readingStatus: 'UNREAD', updatedAt: '2026-11-21T12:00:00.000Z', ...changes });
 describe('scan suggestions distinguish works and physical editions', () => {
+  it('finds explicitly contained works without offering to attach their ISBN to the omnibus', () => {
+    const omnibus = book('omnibus', { title: 'Collected Stories', containedWorks: [{ title: 'A Clash of Kings', authorName: 'George R. R. Martin' }] });
+    const result = matchScannedBooks({ isbn: '9780553579901', title: 'A Clash of Kings', authors: ['George R.R. Martin'] }, [omnibus]);
+    expect(result).toMatchObject({ exactCount: 0, totalMatches: 1, matches: [{ id: 'omnibus', kind: 'contained', canLink: false }] });
+    expect(result.matches[0].reason).toContain('Includes A Clash of Kings');
+    expect(matchScannedBooks({ title: 'A Clash of Kings', authors: ['Another Author'] }, [omnibus]).matches).toEqual([]);
+    expect(matchScannedBooks({ title: 'A Clash of Kings' }, [omnibus]).matches).toEqual([]);
+  });
+  it('finds wishlist intentions across editions and keeps partial credits tentative', () => {
+    const wish = { id: 'wish', title: 'A Clash of Kings', authorName: 'George R. R. Martin', isbn13: '9780306406157', note: 'Look for paperback' };
+    expect(matchScannedWishlist({ isbn: '9780553579901', title: 'A Clash of Kings', authors: ['George R.R. Martin'] }, [wish])).toMatchObject({ totalWishlistMatches: 1, wishlistMatches: [{ id: 'wish', kind: 'title-author', note: wish.note }] });
+    expect(matchScannedWishlist({ isbn: '0-306-40615-2', title: 'Catalog error' }, [wish]).wishlistMatches[0].kind).toBe('isbn');
+    expect(matchScannedWishlist({ title: 'A Clash of Kings', authors: ['Another Author'] }, [wish]).wishlistMatches).toEqual([]);
+  });
   it('ranks recorded ISBNs first even if the external catalog supplies the wrong title', () => {
     const result = matchScannedBooks({ isbn: '0-451-18784-9', title: 'Wrong catalog title', authors: ['Wrong author'] }, [book('other'), book('own', { title: 'We the Living', isbn10: '0-451-18784-9' })]);
     expect(result.exactCount).toBe(1); expect(result.matches[0]).toMatchObject({ id: 'own', kind: 'isbn', canLink: true });

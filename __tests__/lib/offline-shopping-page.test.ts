@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent } from '@testing-library/dom';
 import { cacheShoppingData, clearCache, enableOfflineShopping, reconcileOfflineShoppingOwner } from '@/lib/offline/db';
-import { showDeviceCopy } from '@/public/offline-shopping.js';
+import { showDeviceCopy, canonicalIsbn, matches } from '@/public/offline-shopping.js';
 const wishlist = { id: 'wish', title: '<script>bad()</script>', authorName: 'A Writer', note: 'Shopping note', wishlist: { id: 'wish' }, series: [], ownedBookId: null, coverUrl: null, publicationYear: 2000 };
 beforeEach(async () => {
   await clearCache();
@@ -14,6 +14,13 @@ beforeEach(async () => {
 });
 afterEach(() => { document.body.replaceChildren(); vi.unstubAllGlobals(); });
 describe('standalone offline screen', () => {
+  it('recognizes equivalent ISBN-10 and ISBN-13, including X checksums, without accepting invalid equivalents', () => {
+    expect(canonicalIsbn('0-306-40615-2')).toBe('9780306406157');
+    expect(matches({ isbn10: '0-306-40615-2' }, '9780306406157')).toBe(true);
+    expect(matches({ isbn13: '9780306406157' }, '0-306-40615-2')).toBe(true);
+    expect(canonicalIsbn('080442957X')).toBe('9780804429573');
+    expect(canonicalIsbn('0306406153')).toBeNull(); expect(matches({ isbn13: '9780306406157' }, '0-306-40615-3')).toBe(false);
+  });
   it('renders safe titles and collapsed series without fetching or writing library data', async () => {
     const fetcher = vi.fn(); vi.stubGlobal('fetch', fetcher); await showDeviceCopy();
     expect(document.getElementById('content')?.hidden).toBe(false);

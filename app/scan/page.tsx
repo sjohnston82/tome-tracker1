@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from 'next/link';
 import { BarcodeScanner } from "@/components/scanner/barcode-scanner";
 import { ScanResult } from "@/components/scanner/scan-result";
 import { Input } from "@/components/ui/input";
@@ -114,7 +115,7 @@ export default function ScanPage() {
   };
 
   return (
-    <OfflineGuard action="scan and add books">
+    <OfflineGuard action="scan and add books" fallback={<section className="max-w-xl mx-auto px-4 pt-3 pb-6 space-y-4"><h1 className="text-2xl font-bold">You're offline</h1><p>Scanning and catalog lookups need a connection. You can still search your saved shelves by title, author or printed ISBN in shopping mode.</p><Link href="/offline-shopping.html" className="inline-flex rounded-lg border px-4 py-3 font-semibold">Open saved shopping list</Link><p className="text-sm text-gray-500">Available if you chose Save for shopping on this device before going offline.</p></section>}>
       <div className="max-w-xl mx-auto px-4 pt-3 pb-6 space-y-6">
         <div>
           <h1 className="text-2xl font-bold">Scan a book</h1>

@@ -1,13 +1,14 @@
 import { prisma } from '@/lib/db';
 import { extractIsbnFromBarcode } from './isbn';
-import { matchScannedBooks, type ScanMatchInput } from './scan-matches';
+import { matchScannedBooks, matchScannedWishlist, type ScanMatchInput } from './scan-matches';
 
 export async function findScanMatches(userId: string, input: ScanMatchInput) {
-  const books = await prisma.book.findMany({ where: { userId }, select: {
+  const [books, wishes] = await Promise.all([prisma.book.findMany({ where: { userId }, select: {
     id: true, title: true, author: { select: { name: true } }, isbn13: true, isbn10: true,
     publicationYear: true, coverUrl: true, readingStatus: true, updatedAt: true,
-  } });
-  return matchScannedBooks(input, books.map(book => ({ ...book, updatedAt: book.updatedAt.toISOString() })));
+    contents: { where: { work: { userId } }, select: { work: { select: { title: true, authorName: true } } } },
+  } }), prisma.wishlistItem.findMany({ where: { userId }, select: { id: true, title: true, authorName: true, isbn13: true, note: true } })]);
+  return { ...matchScannedBooks(input, books.map(({ contents, ...book }) => ({ ...book, containedWorks: contents.map(content => content.work), updatedAt: book.updatedAt.toISOString() }))), ...matchScannedWishlist(input, wishes) };
 }
 
 export async function linkScannedIsbn(userId: string, bookId: string, isbn: string, expectedUpdatedAt: string) {

@@ -85,6 +85,14 @@ export async function getCachedShopping(userId: string | null): Promise<import('
 }
 
 // Only an explicit Save for shopping enables the standalone device copy.
+export async function isOfflineShoppingEnabled(userId: string) {
+  const db = await getDB(), tx = db.transaction('metadata', 'readonly');
+  const [pointer, owner, saved] = await Promise.all([tx.store.get('shopping-device'), tx.store.get('shopping-device-owner'), tx.store.get(`shopping:${userId}`)]);
+  await tx.done;
+  if (pointer?.value !== userId || owner?.value !== userId || !saved) return false;
+  try { const snapshot = JSON.parse(saved.value); return snapshot?.userId === userId && Array.isArray(snapshot.items) && Array.isArray(snapshot.books) && Number.isFinite(Date.parse(snapshot.syncedAt)); } catch { return false; }
+}
+
 export async function enableOfflineShopping(userId: string, revision = generation) {
   const db = await getDB();
   if (revision !== generation) return false;

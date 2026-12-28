@@ -16,6 +16,25 @@ async function copy(userId = owner, isbn13: string | null = null, isbn10: string
   return prisma.book.create({ data: { userId, authorId: author.id, title: 'A Clash of Kings', source: 'IMPORT', isbn13, isbn10, readingStatus: 'READING', coverLocked: true, coverUrl: 'https://covers.openlibrary.org/b/id/42-L.jpg', publisher: 'Manually corrected publisher', publicationYear: 1998, tags: ['personal'], genres: ['Fantasy'], importKey: crypto.randomUUID() } });
 }
 describe('scan linking against disposable PostgreSQL', () => {
+  it('scopes wishlist and omnibus matches to the signed-in owner and never links a contained work ISBN', async () => {
+    const omnibus = await copy(); await prisma.book.update({ where: { id: omnibus.id }, data: { title: 'Collected Fantasy' } });
+    const work = await prisma.work.create({ data: { userId: owner, title: 'A Clash of Kings', authorName: 'George R. R. Martin' } });
+    await prisma.bookContent.create({ data: { bookId: omnibus.id, workId: work.id } });
+    const foreignBook = await copy(other);
+    const foreignWork = await prisma.work.create({ data: { userId: other, title: 'Private Other Work', authorName: work.authorName } });
+    await prisma.bookContent.create({ data: { bookId: omnibus.id, workId: foreignWork.id } });
+    await prisma.wishlistItem.create({ data: { userId: owner, identity: 'own-wish', title: work.title, authorName: work.authorName, note: 'Paperback wanted', isbn13: '9780306406157' } });
+    await prisma.wishlistItem.create({ data: { userId: other, identity: 'foreign-wish', title: work.title, authorName: work.authorName, note: 'Private other account note', isbn13: '9780553579901' } });
+    const result = await findScanMatches(owner, { isbn: '9780553579901', title: work.title, authors: [work.authorName] });
+    expect(result.matches).toMatchObject([{ id: omnibus.id, kind: 'contained', canLink: false }]);
+    expect(result.matches.some(book => book.id === foreignBook.id)).toBe(false);
+    expect(result.wishlistMatches).toMatchObject([{ note: 'Paperback wanted', kind: 'title-author' }]);
+    expect(result.totalWishlistMatches).toBe(1); expect(JSON.stringify(result)).not.toContain('Private other account note');
+    expect((await prisma.book.findUniqueOrThrow({ where: { id: omnibus.id } })).isbn13).toBeNull();
+    const exact = await findScanMatches(owner, { isbn: '0306406152' });
+    expect(exact.wishlistMatches[0].kind).toBe('isbn'); expect(exact.exactCount).toBe(0);
+    expect((await findScanMatches(owner, { title: foreignWork.title, authors: [work.authorName] })).matches).toEqual([]);
+  });
   it('links in place and preserves all book metadata, series/work relationships, import identity and reading history', async () => {
     const book = await copy();
     const work = await prisma.work.create({ data: { userId: owner, title: 'A Clash of Kings', authorName: 'George R. R. Martin' } });

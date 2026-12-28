@@ -7,6 +7,19 @@ const metadata = { title: 'A Clash of Kings', authors: ['George R. R. Martin'] }
 function mount() { const onAdd = vi.fn(), onViewBook = vi.fn(); render(<ScanLibraryReview isbn="9780553579901" metadata={metadata} saving={false} actionError={null} onAdd={onAdd} onViewBook={onViewBook} onScanAgain={vi.fn()} />); return { onAdd, onViewBook }; }
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 describe('scan review decisions', () => {
+  it('shows wishlist notes without treating a wishlist match as an owned copy or a mutation', async () => {
+    const fetcher = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ matches: [], exactCount: 0, totalMatches: 0, wishlistMatches: [{ id: 'wish', title: metadata.title, authorName: metadata.authors[0], note: 'Paperback wanted', kind: 'title-author' }], totalWishlistMatches: 1 }) });
+    vi.stubGlobal('fetch', fetcher); const { onAdd } = mount();
+    await screen.findByRole('region', { name: 'Wishlist matches' });
+    expect(screen.getByText('Paperback wanted')).toBeDefined(); expect(screen.queryByText('You own this edition')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Add to library' })).toBeDefined(); expect(onAdd).not.toHaveBeenCalled(); expect(fetcher).toHaveBeenCalledOnce();
+  });
+  it('warns about omnibus contents without offering ISBN linking or assuming edition ownership', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => ({ matches: [{ ...candidate, title: 'An Omnibus', kind: 'contained', canLink: false }], exactCount: 0, totalMatches: 1 }) }));
+    mount(); await screen.findByText('This work is included in a book on your shelves');
+    expect(screen.queryByRole('button', { name: 'Link to this copy' })).toBeNull(); expect(screen.queryByText('You own this edition')).toBeNull();
+    expect((screen.getByRole('button', { name: 'Add another edition' }) as HTMLButtonElement).disabled).toBe(true);
+  });
   it('requires explicit confirmation before linking and never posts another book', async () => {
     const fetcher = vi.fn(async (url: string, _options?: RequestInit) => ({ ok: true, json: async () => url === '/api/scan/matches' ? { matches: [candidate], totalMatches: 1, exactCount: 0 } : { bookId: candidate.id } })); vi.stubGlobal('fetch', fetcher);
     const { onAdd, onViewBook } = mount();
