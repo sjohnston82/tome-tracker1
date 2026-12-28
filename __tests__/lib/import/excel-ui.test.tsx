@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 const mocks = vi.hoisted(() => ({ owner: 'owner' as string | null, refresh: vi.fn() }));
 vi.mock('@/lib/offline/owner', () => ({ useCacheOwner: () => mocks.owner }));
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: mocks.refresh }) }));

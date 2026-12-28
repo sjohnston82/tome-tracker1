@@ -29,7 +29,7 @@ describe('scanning and catalog recovery', () => {
     await screen.findByText('Synaptic Self'); expect(fetcher).toHaveBeenCalledTimes(2);
   });
   it.each([false, true])('lets users select the correct title and retain the printed ISBN only by explicit choice (%s)', async keep => {
-    const fetcher = vi.fn(async (url: string, options?: RequestInit) => ({ ok: true, json: async () => url === '/api/scan/matches' ? emptyMatches : url === '/api/books' ? { book: { id: 'new-book' } } : url.includes('/search?') ? { results: [{ title: 'Lake Wobegon Summer 1956', authors: ['Garrison Keillor'], isbn13: '9780451187840', publishedYear: 2099 }] } : lookup }));
+    const fetcher = vi.fn(async (url: string, _options?: RequestInit) => ({ ok: true, json: async () => url === '/api/scan/matches' ? emptyMatches : url === '/api/books' ? { book: { id: 'new-book' } } : url.includes('/search?') ? { results: [{ title: 'Lake Wobegon Summer 1956', authors: ['Garrison Keillor'], isbn13: '9780451187840', publishedYear: 2099 }] } : lookup }));
     vi.stubGlobal('fetch', fetcher); render(<ScanPage />);
     fireEvent.change(screen.getByLabelText('Printed ISBN'), { target: { value: '0-670-03003-1' } });
     fireEvent.click(screen.getByRole('button', { name: 'Look up ISBN' })); await screen.findByText('Synaptic Self');

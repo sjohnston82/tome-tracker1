@@ -24,17 +24,10 @@ export function useOnboarding() {
     setShowOnboarding(false);
   };
 
-  const resetOnboarding = () => {
-    localStorage.removeItem(ONBOARDING_KEY);
-    setShowOnboarding(true);
-    setStep(0);
-  };
-
   return {
     showOnboarding,
     step,
     nextStep,
     completeOnboarding,
-    resetOnboarding,
   };
 }

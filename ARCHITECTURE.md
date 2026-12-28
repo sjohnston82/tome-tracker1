@@ -49,3 +49,11 @@
 - IndexedDB stores full library snapshot
 - Library page falls back to cached data
 - Certain actions require online access (add, import, lookup)
+
+## Maintenance boundaries
+
+`lib/hooks/useOnlineStatus.ts` provides the shared hydration-safe connectivity subscription for offline presentation and offline-library caching. Connection handlers that also refresh account data or cancel requests remain within their feature hooks.
+
+`components/import/csv-import.tsx` owns the CSV import lifecycle; `csv-mapping.tsx` renders the mapping controls and sample preview without owning import state. The Excel and Goodreads importers retain their distinct ownership/preview rules.
+
+Run `npm run check:unused` for TypeScript and unused-symbol validation. See [the cleanup audit](docs/codebase-cleanup-audit.md) for removed code, retained compatibility paths, and verification limits.

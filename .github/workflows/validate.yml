@@ -21,7 +21,7 @@ jobs:
         env:
           DATABASE_URL: postgresql://test:test@localhost:5432/test
       - run: npm run test:unit
-      - run: npx tsc --noEmit
+      - run: npm run check:unused
       - run: python -m unittest discover -s scripts/tests
       - run: npm run build
         env:

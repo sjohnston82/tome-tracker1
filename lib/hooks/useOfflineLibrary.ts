@@ -4,18 +4,18 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import {
   getCachedLibrary,
   cacheLibraryData,
-  searchBooksOffline,
   getCacheStats,
   clearCache,
   cacheRevision,
 } from "@/lib/offline/db";
+import { useOnlineStatus } from "./useOnlineStatus";
 import { useCacheOwner } from '@/lib/offline/owner';
 
 export function useOfflineLibrary() {
   const userId = useCacheOwner();
   const owner = useRef(userId);
   owner.current = userId;
-  const [isOnline, setIsOnline] = useState(true);
+  const isOnline = useOnlineStatus();
   const [cacheError, setCacheError] = useState<string | null>(null);
   const [cacheStats, setCacheStats] = useState<{
     bookCount: number;
@@ -23,20 +23,6 @@ export function useOfflineLibrary() {
     lastSync: string | null;
   } | null>(null);
 
-  useEffect(() => {
-    setIsOnline(navigator.onLine);
-
-    const handleOnline = () => setIsOnline(true);
-    const handleOffline = () => setIsOnline(false);
-
-    window.addEventListener("online", handleOnline);
-    window.addEventListener("offline", handleOffline);
-
-    return () => {
-      window.removeEventListener("online", handleOnline);
-      window.removeEventListener("offline", handleOffline);
-    };
-  }, []);
 
   useEffect(() => {
     let active = true;
@@ -95,10 +81,6 @@ export function useOfflineLibrary() {
     }
   }, [userId]);
 
-  const searchOffline = useCallback(async (query: string) => {
-    return searchBooksOffline(query, userId);
-  }, [userId]);
-
   const getCached = useCallback(async () => {
     return getCachedLibrary(userId);
   }, [userId]);
@@ -117,7 +99,6 @@ export function useOfflineLibrary() {
     cacheStats,
     cacheError,
     syncAndCache,
-    searchOffline,
     getCached,
     clearLocalCache,
   };

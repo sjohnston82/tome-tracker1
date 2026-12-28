@@ -52,7 +52,7 @@ describe('reading progress interface', () => {
   })
   it('converts percentage entries to the nearest page without changing the baseline', async () => {
     const changed = vi.fn();
-    const fetcher = vi.fn(async (_url: string, options?: RequestInit) => ({ ok: true, json: async () => ({ session }) }));
+    const fetcher = vi.fn(async (_url: string, _options?: RequestInit) => ({ ok: true, json: async () => ({ session }) }));
     vi.stubGlobal('fetch', fetcher);
     render(<ReadingTracker bookId="active" status="READING" onChanged={changed} />);
     fireEvent.click(await screen.findByRole('button', { name: 'Log progress' }));

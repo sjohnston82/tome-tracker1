@@ -7,7 +7,7 @@ import {
   checkRateLimit,
 } from "@/lib/api/response";
 
-export const POST = withAuth(async (request, session) => {
+export const POST = withAuth(async (_request, session) => {
   try {
     const rateLimit = checkRateLimit(`enrich:${session.userId}`, 1, 5 * 60 * 1000);
 

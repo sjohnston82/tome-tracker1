@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { ownershipIdentity } from '@/lib/series/catalog-view';
-import { normalizedExcelRow, type Draft, type DraftRow } from './model';
+import { normalizedExcelRow, type Draft } from './model';
 export type ExistingExcelBook = { id: string; title: string; author: { name: string }; isbn13: string | null; importKey: string | null; readingStatus: string; publicationYear: number | null; publisher: string | null; seriesName: string | null; seriesNumber: number | null; updatedAt: Date };
 export type ExcelReportRow = { row: number; action: 'add' | 'reuse' | 'skip' | 'duplicate' | 'review'; messages: string[]; candidates: { id: string; title: string; authorName: string; readingStatus: string }[] };
 export type ExcelReport = { token: string; ready: boolean; applied: boolean; rows: ExcelReportRow[]; summary: { sourceRows: number; add: number; reuse: number; skipped: number; duplicates: number; review: number; expectedStatuses: Record<string, number> }; actualOwned?: number; actualStatuses?: Record<string, number>; reconciled?: boolean };

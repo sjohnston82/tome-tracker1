@@ -10,7 +10,7 @@ const data: ChecklistSeries = { id: 'series-one', name: 'A Series', description:
 let fetcher: ReturnType<typeof vi.fn>
 beforeEach(() => {
   window.history.replaceState({}, '', '/')
-  fetcher = vi.fn(async (url: string, options?: { method?: string }) => ({ ok: true, status: 200, json: async () => url === '/api/series' ? { series: [data] } : url === '/api/library/sync' ? { authors: [{ name: 'An Author', books: [{ id: 'edition', title: 'An Omnibus' }] }] } : url === '/api/collection-import' ? { import: null } : { book: {} } }))
+  fetcher = vi.fn(async (url: string, _options?: { method?: string }) => ({ ok: true, status: 200, json: async () => url === '/api/series' ? { series: [data] } : url === '/api/library/sync' ? { authors: [{ name: 'An Author', books: [{ id: 'edition', title: 'An Omnibus' }] }] } : url === '/api/collection-import' ? { import: null } : { book: {} } }))
   vi.stubGlobal('fetch', fetcher)
 })
 afterEach(() => { cleanup(); vi.unstubAllGlobals() })

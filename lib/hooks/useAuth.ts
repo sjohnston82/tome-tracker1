@@ -90,5 +90,5 @@ export function useAuth() {
     router.push("/login"); router.refresh();
   };
 
-  return { loading, error, continuation, register, login, logout, clearError: () => setError(null) };
+  return { loading, error, continuation, register, login, logout };
 }

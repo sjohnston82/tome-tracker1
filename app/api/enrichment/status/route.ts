@@ -2,7 +2,7 @@ import { withAuth } from "@/lib/api/withAuth";
 import { prisma } from "@/lib/db";
 import { successResponse, handleApiError } from "@/lib/api/response";
 
-export const GET = withAuth(async (request, session) => {
+export const GET = withAuth(async (_request, session) => {
   try {
     const needsEnrichment = await prisma.book.count({
       where: {

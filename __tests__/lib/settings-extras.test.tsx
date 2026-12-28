@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 const mocks = vi.hoisted(() => ({ refresh: vi.fn(), sync: vi.fn().mockResolvedValue(true) }));
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: mocks.refresh }) }));
 vi.mock('@/lib/hooks/useOfflineLibrary', () => ({ useOfflineLibrary: () => ({ isOnline: true, syncAndCache: mocks.sync, cacheStats: { bookCount: 10, authorCount: 2, lastSync: null } }) }));

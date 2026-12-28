@@ -3,7 +3,7 @@ import { withAuth } from "@/lib/api/withAuth";
 import { createPreview, createPreviewFromText } from "@/lib/import/parser";
 import { successResponse, errorResponse, handleApiError } from "@/lib/api/response";
 
-export const POST = withAuth(async (request: NextRequest, session) => {
+export const POST = withAuth(async (request: NextRequest) => {
   try {
     const contentType = request.headers.get("content-type") || "";
     let preview;

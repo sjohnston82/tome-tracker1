@@ -1,15 +1,3 @@
-import { ImportMapping } from "./types";
-
-export const GOODREADS_MAPPING: ImportMapping = {
-  title: "Title",
-  author: "Author",
-  isbn: "ISBN13",
-  seriesName: null,
-  seriesNumber: null,
-  publisher: "Publisher",
-  publicationYear: "Original Publication Year",
-};
-
 export function extractSeriesFromTitle(title: string): {
   cleanTitle: string;
   seriesName?: string;
