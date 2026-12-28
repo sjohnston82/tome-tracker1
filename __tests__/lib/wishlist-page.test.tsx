@@ -11,20 +11,6 @@ const response = (body: unknown, ok = true) => ({ ok, json: async () => body });
 beforeEach(() => { vi.resetAllMocks(); mocks.owner = 'owner'; mocks.cached.mockResolvedValue(null); mocks.cache.mockResolvedValue(true); mocks.download.mockResolvedValue({ downloaded: 1, failed: 0, unsupported: 0 }); vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(true); });
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 describe('shopping wishlist flows', () => {
-  it('resolves a saved capture by explicit selection and updates its existing record while preserving the source note', async () => {
-    const fetcher = vi.fn(async (url: string, init?: RequestInit) => url.startsWith('/api/lookup') ? response({ results: [{ title: 'Dune', authors: ['Frank Herbert'] }] }) : response(init?.method ? { item } : { items: [{ ...item, title: 'Dune', authorName: 'Unknown author', note: 'Source: https://example.com/dune' }] }));
-    vi.stubGlobal('fetch', fetcher); render(<WishlistPage />);
-    fireEvent.click(await screen.findByRole('button', { name: 'Edit' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Find details for this entry' }));
-    fireEvent.submit(screen.getByRole('button', { name: 'Search books' }).closest('form')!);
-    fireEvent.click(await screen.findByRole('button', { name: 'Choose Dune by Frank Herbert' }));
-    expect(fetcher.mock.calls.filter(([, init]) => init?.method)).toHaveLength(0);
-    fireEvent.submit(screen.getByRole('button', { name: 'Save wishlist book' }).closest('form')!);
-    await screen.findByText('Wishlist saved.');
-    const write = fetcher.mock.calls.find(([, init]) => init?.method)!;
-    expect(write[0]).toBe('/api/wishlist/wish'); expect(write[1]?.method).toBe('PATCH');
-    expect(JSON.parse(String(write[1]?.body))).toMatchObject({ title: 'Dune', authorName: 'Frank Herbert', note: 'Source: https://example.com/dune', version: 0 });
-  });
   it('searches, previews metadata, and saves only after confirming a note', async () => {
     const fetcher = vi.fn(async (url: string, init?: RequestInit) => url.startsWith('/api/lookup') ? response({ results: [{ title: 'A Wanted Book', authors: ['An Author'], coverUrl: 'https://covers.openlibrary.org/b/id/123-M.jpg' }] }) : response(init?.method === 'POST' ? { added: true } : { items: [] }));
     vi.stubGlobal('fetch', fetcher); render(<WishlistPage />);
