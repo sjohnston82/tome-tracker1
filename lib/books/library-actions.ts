@@ -22,7 +22,7 @@ export async function libraryAction(userId: string, input: z.infer<typeof action
   return retryTransaction(() => prisma.$transaction(async tx => {
     if (input.action === 'undo') return revertAction(tx, userId, input.token);
     if (input.action === 'remove') {
-      const book = await tx.book.findFirst({ where: { id: input.id, userId }, include: { author: true, readingSessions: { include: { logs: true } }, contents: true } });
+      const book = await tx.book.findFirst({ where: { id: input.id, userId }, include: { author: true, readingSessions: { include: { logs: true, timeEntries: true } }, contents: true } });
       if (!book) throw new LibraryActionError('Book not found.', 404);
       if (book.updatedAt.toISOString() !== input.updatedAt) throw new LibraryActionError('This book changed elsewhere. Refresh before removing it.');
       const undo = await recordUndo(tx, userId, 'remove-book', { book });
@@ -81,7 +81,7 @@ async function revertAction(tx: Prisma.TransactionClient, userId: string, token:
     await tx.loan.updateMany({ where: { userId, bookKey: book.id, bookId: null }, data: { bookId: book.id } });
     await tx.journalEntry.updateMany({ where: { userId, bookKey: book.id, bookId: null }, data: { bookId: book.id } });
     if (contents.length) await tx.bookContent.createMany({ data: contents });
-    for (const { logs, ...session } of readingSessions) { await tx.readingSession.create({ data: session }); await tx.readingReflection.updateMany({ where: { userId, readKey: session.id, sessionId: null }, data: { sessionId: session.id } }); await tx.journalEntry.updateMany({ where: { userId, sessionKey: session.id, sessionId: null }, data: { sessionId: session.id } }); if (logs.length) await tx.readingLog.createMany({ data: logs }); }
+    for (const { logs, timeEntries, ...session } of readingSessions) { await tx.readingSession.create({ data: session }); await tx.readingReflection.updateMany({ where: { userId, readKey: session.id, sessionId: null }, data: { sessionId: session.id } }); await tx.journalEntry.updateMany({ where: { userId, sessionKey: session.id, sessionId: null }, data: { sessionId: session.id } }); if (timeEntries?.length) await tx.readingTime.createMany({ data: timeEntries }); if (logs.length) await tx.readingLog.createMany({ data: logs }); }
   } else if (row.kind === 'purchase') {
     const book = await tx.book.findFirst({ where: { id: payload.bookId, userId }, include: { _count: { select: { readingSessions: true } } } });
     if (!book || book.updatedAt.toISOString() !== payload.updatedAt || book._count.readingSessions) throw new LibraryActionError('This copy changed after purchase. Undo would lose newer details or reading history.');

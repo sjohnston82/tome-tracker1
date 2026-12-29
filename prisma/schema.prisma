@@ -140,6 +140,7 @@ model ReadingSession {
   version      Int @default(0)
   stateEvents  Json @default("[]") @map("state_events")
   book         Book @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  timeEntries  ReadingTime[]
   logs         ReadingLog[]
   reflections  ReadingReflection[]
   journalEntries JournalEntry[]
@@ -356,4 +357,20 @@ model Loan {
   book Book? @relation(fields: [bookId], references: [id], onDelete: SetNull)
   @@index([userId, bookKey])
   @@map("loans")
+}
+
+model ReadingTime {
+  id String @id @default(uuid())
+  sessionId String @map("session_id")
+  requestId String @map("request_id")
+  seconds Int
+  beganAt DateTime @map("began_at")
+  endedAt DateTime @map("ended_at")
+  startPage Int? @map("start_page")
+  endPage Int? @map("end_page")
+  source String @default("measured")
+  version Int @default(0)
+  session ReadingSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  @@unique([sessionId, requestId])
+  @@map("reading_time")
 }

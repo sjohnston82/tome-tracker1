@@ -9,6 +9,7 @@ import type { PageCountResult } from '@/lib/metadata/page-counts'
 import { useBookFormState } from './book-surface-state'
 import { isFinishedRead } from '@/lib/reading/dates';
 import { readingState } from '@/lib/reading/lifecycle'
+import { ReadingTimerSection } from './reading-timer'
 import { ReflectionSection } from './reading-reflection'
 
 const localTime = (date = new Date()) => new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16)
@@ -164,6 +165,7 @@ export function ReadingTracker({ bookId, status, onChanged }: { bookId: string; 
     {error && <div role="alert" className="text-sm text-red-600">{error} <button type="button" className="underline" disabled={busy} onClick={() => { setShowForm(false); setReload(value => value + 1) }}>Refresh reading log</button></div>}
     {notice && <p role="status" className="text-sm text-green-700">{notice}</p>}
     {session && progress && <>
+      {!session.finishedOn && <ReadingTimerSection key={session.id} sessionId={session.id} page={progress.currentPage} total={session.totalPages} active={!completed && readingState(session.stateEvents) === 'READING'} />}
       {!session.finishedOn && <>
       <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm"><strong>Page {progress.currentPage}{session.totalPages ? ` of ${session.totalPages}` : ''}</strong>{progress.percent !== null && <span>{progress.percent}%</span>}<span>{progress.pagesLogged} pages logged since your starting point</span></div>
       {session.totalPages ? <progress aria-label="Book page progress" className="book-page-progress w-full h-3" value={progress.currentPage} max={session.totalPages} /> : <div className="space-y-2">
