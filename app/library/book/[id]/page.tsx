@@ -5,6 +5,7 @@ import { useBook } from '@/lib/hooks/useBook';
 import { Button } from '@/components/ui/button';
 import { CoverPicker } from '@/components/library/cover-picker';
 import { BookCover } from '@/components/library/book-cover';
+import { EditionCorrection } from '@/components/library/edition-correction';
 import { CopyDetails } from '@/components/library/copy-details';
 import { ReadingTracker } from '@/components/library/reading-tracker';
 import { ReflectionSection } from '@/components/library/reading-reflection';
@@ -26,6 +27,7 @@ export default function BookDetailPage() {
     <div className="bg-white dark:bg-gray-800 rounded-lg border p-6">
       <div className="flex gap-6 mb-6"><BookCover url={book.coverUrl} title={book.title} retry /><div><h1 className="text-2xl font-bold">{book.title}</h1><p className="text-lg text-gray-600">by {book.author.name}</p>{book.seriesName && <p className="text-sm text-gray-500 mt-2">📚 {book.seriesName}{book.seriesNumber != null ? ` #${book.seriesNumber}` : ''}</p>}<Button size="sm" variant="secondary" className="mt-3" onClick={() => setEditing(true)}>Edit details</Button></div></div>
       <CoverPicker book={book} onSaved={refresh} />
+      <details className="mb-5 border rounded-xl p-4"><summary>Edition correction</summary><EditionCorrection book={book} onSaved={refresh} /></details>
       <CopyDetails key={book.id} book={book} onSaved={refresh} />
       <ReflectionSection key={`reflection:${book.id}`} bookId={book.id} className="mb-5 border rounded-xl p-4" onSaved={refresh} />
       <JournalSection key={`journal:${book.id}`} bookId={book.id} />

@@ -11,6 +11,7 @@ import { CopyDetails } from './copy-details';
 import { CoverPicker } from './cover-picker';
 import { ReadingTracker } from './reading-tracker';
 import { ReflectionSection } from './reading-reflection';
+import { EditionCorrection } from './edition-correction';
 import { JournalSection } from './reading-journal';
 
 export function BookDetailsDialog({ bookId, initialEdit = false, onClose, onChanged, fallbackFocus }: { bookId: string; initialEdit?: boolean; onClose: () => void; onChanged: () => void | Promise<void>; fallbackFocus?: () => void }) {
@@ -53,6 +54,7 @@ export function BookDetailsDialog({ bookId, initialEdit = false, onClose, onChan
           <details className="book-details-section"><summary>Book information</summary><dl className="book-details-metadata">
             {book.isbn13 && <><dt>ISBN</dt><dd>{book.isbn13}</dd></>}{book.publisher && <><dt>Publisher</dt><dd>{book.publisher}</dd></>}{book.publicationYear && <><dt>Publication year</dt><dd>{book.publicationYear}</dd></>}{!!book.tags?.length && <><dt>Tags</dt><dd>{book.tags.join(', ')}</dd></>}{!!book.genres?.length && <><dt>Genres</dt><dd>{book.genres.join(', ')}</dd></>}{book.source && <><dt>Added via</dt><dd className="capitalize">{book.source.toLowerCase()}</dd></>}
           </dl></details>
+          <details className="book-details-section"><summary>Edition correction</summary><div className="book-details-section-content"><EditionCorrection key={book.id} book={book} onSaved={changed} /></div></details>
           <details className="book-details-section"><summary>Cover options</summary><div className="book-details-section-content"><CoverPicker key={book.id} book={book} onSaved={changed} /></div></details>
           <details className="book-details-section"><summary>More actions</summary><div className="book-details-section-content space-y-3">{confirmDelete ? <section aria-label="Remove book" className="space-y-3"><h3>Remove this book?</h3><p className="text-sm">You can undo removal briefly afterward, including its reading history.</p><div className="flex flex-wrap gap-3"><Button type="button" variant="secondary" disabled={busy} onClick={() => setConfirmDelete(false)}>Keep book</Button><Button type="button" variant="danger" disabled={dirty || busy} loading={removing} onClick={remove}>Confirm removal</Button></div></section> : <Button type="button" variant="danger" disabled={dirty || busy} onClick={() => setConfirmDelete(true)}>Remove from library</Button>}</div></details>
           <footer className="book-details-footer"><Link href={`/library/book/${book.id}`} target="_blank" rel="noopener noreferrer">Open full page <span className="sr-only">in a new tab</span>↗</Link></footer>

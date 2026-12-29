@@ -43,6 +43,16 @@ describe('reading progress interface', () => {
     expect(screen.queryByRole('button', { name: 'Start reading' })).toBeNull()
     expect(fetcher).toHaveBeenCalledTimes(1)
   })
+  it('uses a reviewed edition count for a new read without replacing it with provider suggestions', async () => {
+    const changed = vi.fn().mockResolvedValue(undefined)
+    const fetcher = vi.fn(async (_url: string, options?: RequestInit) => ({ ok: true, json: async () => ({ editionPages: 608, session: options?.method === 'POST' ? { ...session, baselinePage: 0, totalPages: 608 } : null }) }))
+    vi.stubGlobal('fetch', fetcher)
+    render(<ReadingTracker bookId="unread" status="UNREAD" onChanged={changed} />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Start reading' }))
+    await waitFor(() => expect(changed).toHaveBeenCalledOnce())
+    expect(fetcher.mock.calls.some(([url]) => url.includes('/page-count'))).toBe(false)
+    expect(JSON.parse(fetcher.mock.calls.find(([, init]) => init?.method === 'POST')![1]!.body as string)).toMatchObject({ totalPages: 608 })
+  })
   it('starts an unread book only on explicit request', async () => {
     const changed = vi.fn().mockResolvedValue(undefined)
     const fetcher = vi.fn(async (_url: string, options?: RequestInit) => ({ ok: true, json: async () => ({ session: options?.method === 'POST' ? { ...session, baselinePage: 0 } : null }) }))

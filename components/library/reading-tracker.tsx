@@ -38,6 +38,7 @@ export function ReadingTracker({ bookId, status, onChanged }: { bookId: string; 
   const [stateReason, setStateReason] = useState('')
   const pending = useRef({ signature: '', id: '' })
   const totalTouched = useRef(false)
+  const savedEditionPages = useRef<number | null>(null)
   const pageSettings = useRef<HTMLDetailsElement>(null)
 
   const baselineRef = useRef(baseline)
@@ -74,7 +75,7 @@ export function ReadingTracker({ bookId, status, onChanged }: { bookId: string; 
         const response = await fetch(`/api/books/${bookId}/reading`, { cache: 'no-store', signal: controller.signal })
         const data = await response.json()
         if (!response.ok) throw new Error(data.message ?? 'Unable to load the reading log.')
-        if (!controller.signal.aborted) { totalTouched.current = false; setSession(data.session); setDateDraft(data.session?.finishedOn ?? ''); setTotal(data.session?.totalPages?.toString() ?? ''); setBaseline(data.session?.baselinePage?.toString() ?? (status === 'READING' ? '' : '0')) }
+        if (!controller.signal.aborted) { totalTouched.current = false; savedEditionPages.current = data.editionPages ?? null; setSession(data.session); setDateDraft(data.session?.finishedOn ?? ''); setTotal((data.session ? data.session.totalPages : data.editionPages)?.toString() ?? ''); setBaseline(data.session?.baselinePage?.toString() ?? (status === 'READING' ? '' : '0')) }
       } catch (error) { if (!controller.signal.aborted) setError(error instanceof Error ? error.message : 'Unable to load the reading log.') }
       finally { if (!controller.signal.aborted) setLoading(false) }
     })()
@@ -82,7 +83,7 @@ export function ReadingTracker({ bookId, status, onChanged }: { bookId: string; 
   }, [bookId, reload, online])
 
   useEffect(() => {
-    if (loading || !online || (session?.totalPages != null && !browseEditions) || (!session && !['UNREAD', 'READING'].includes(status))) return
+    if (loading || !online || (!session && savedEditionPages.current !== null && !browseEditions) || (session?.totalPages != null && !browseEditions) || (!session && !['UNREAD', 'READING'].includes(status))) return
     const controller = new AbortController()
     setLookingUpPages(true)
     ;(async () => {

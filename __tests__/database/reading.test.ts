@@ -17,7 +17,7 @@ describe('reading log persistence and security', () => {
   const write = (id: string, body: Record<string, unknown>, userId = owner) => recordReading(userId, id, readingInput.parse(body))
   it('does not manufacture dates or history for previously read books', async () => {
     const old = await book('READ')
-    expect(await getReading(owner, old.id)).toEqual({ session: null })
+    expect(await getReading(owner, old.id)).toEqual({ session: null, editionPages: null })
     await expect(write(old.id, { action: 'start', page: 0 })).rejects.toThrow('Previously read books remain undated')
     expect(await prisma.readingSession.count({ where: { bookId: old.id } })).toBe(0)
   })

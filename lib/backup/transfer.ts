@@ -18,7 +18,7 @@ const canonical = (value: unknown): unknown => Array.isArray(value) ? value.map(
 export function backupFingerprint(backup: Backup): string {
   const { exportedAt: _exportedAt, wishlist, reflections, journal, ...legacy } = backup
   // Preserve fingerprints stored before the optional wishlist field existed.
-  const compatible = { ...legacy, sessions: legacy.sessions.map(({ stateEvents, finishedOn, source, importKey, ...session }) => ({ ...session, ...(stateEvents.length ? { stateEvents } : {}), ...(finishedOn ? { finishedOn } : {}), ...(source !== 'manual' ? { source } : {}), ...(importKey ? { importKey } : {}) })) }
+  const compatible = { ...legacy, books: legacy.books.map(({ editionPages, ...book }) => ({ ...book, ...(editionPages !== null ? { editionPages } : {}) })), sessions: legacy.sessions.map(({ stateEvents, finishedOn, source, importKey, ...session }) => ({ ...session, ...(stateEvents.length ? { stateEvents } : {}), ...(finishedOn ? { finishedOn } : {}), ...(source !== 'manual' ? { source } : {}), ...(importKey ? { importKey } : {}) })) }
   const withReflections = reflections.length ? { ...compatible, reflections } : compatible
   const withJournal = journal.length ? { ...withReflections, journal } : withReflections
   const data = wishlist.length ? { ...withJournal, wishlist } : withJournal

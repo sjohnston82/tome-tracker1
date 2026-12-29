@@ -17,7 +17,7 @@ export async function getOwnedRecommendations(userId: string, raw: OwnedFilters)
     ])
     const feedback = row ? ownedFeedback.parse(row.report) : null
     const signals: TasteSignal[] = opinions.map(opinion => ({ workId: opinion.workId, rating: opinion.rating, updatedAt: opinion.updatedAt.toISOString(), authorName: opinion.work.authorName, genres: [...new Set(opinion.work.editions.flatMap(book => book.genres))] }))
-    return { books: books.map(book => ({ id: book.id, title: book.title, authorName: book.author.name, coverUrl: book.coverUrl, loanedTo: book.loanedTo, readingStatus: book.readingStatus, workId: book.workId, openLibraryId: book.work?.openLibraryId ?? null, genres: book.genres, totalPages: book.readingSessions[0]?.totalPages ?? null })), catalog, signals, feedback }
+    return { books: books.map(book => ({ id: book.id, title: book.title, authorName: book.author.name, coverUrl: book.coverUrl, loanedTo: book.loanedTo, readingStatus: book.readingStatus, workId: book.workId, openLibraryId: book.work?.openLibraryId ?? null, genres: book.genres, totalPages: book.editionPages ?? book.readingSessions[0]?.totalPages ?? null })), catalog, signals, feedback }
   }, { isolationLevel: 'RepeatableRead', timeout: 30000 })
   const queue = await getUpNext(userId)
   const picks = selectOwnedPicks(snapshot.books, snapshot.catalog, snapshot.signals, snapshot.feedback, filters, queue.bookIds)

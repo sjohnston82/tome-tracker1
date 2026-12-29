@@ -81,6 +81,7 @@ model Book {
   publisher       String?
   publicationYear Int?       @map("publication_year")
   coverUrl        String?    @map("cover_url")
+  editionPages    Int?       @map("edition_pages")
   coverLocked     Boolean    @default(false) @map("cover_locked")
   seriesName      String?    @map("series_name")
   seriesNumber    Float?     @map("series_number")

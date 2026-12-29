@@ -12,9 +12,9 @@ export class ReadingError extends Error {
 const reject = (message: string, status = 400): never => { throw new ReadingError(status, message) }
 
 export async function getReading(userId: string, bookId: string) {
-  const book = await prisma.book.findFirst({ where: { id: bookId, userId }, select: { id: true } })
+  const book = await prisma.book.findFirst({ where: { id: bookId, userId }, select: { id: true, editionPages: true } })
   if (!book) return null
-  return { session: await prisma.readingSession.findFirst({ where: { bookId }, orderBy: [{ trackedAt: 'desc' }, { id: 'desc' }], include }) }
+  return { editionPages: book.editionPages, session: await prisma.readingSession.findFirst({ where: { bookId }, orderBy: [{ trackedAt: 'desc' }, { id: 'desc' }], include }) }
 }
 
 export async function recordReading(userId: string, bookId: string, input: ReadingInput) {
