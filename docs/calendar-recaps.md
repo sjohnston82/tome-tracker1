@@ -1,0 +1,9 @@
+# Calendar and shareable recaps
+
+Activity → Reading calendar reveals per-day logged pages, progress-entry counts and explicit completions. Calendar dates use the selected activity timezone, including year/day boundaries. Empty dates show no recorded activity rather than inferred reading. The same high-water page allocation produces daily, monthly and yearly totals. Corrections, removed completions and rereads therefore propagate consistently. Progress note text is never included in this analytics response.
+
+Quarterly recap → Preview or download recap opens a reviewable image before any export/share. It defaults to totals only. Book titles/authors are opt-in (up to six, with truncation). The generator reads only whitelisted counters and optional title/author strings; account details, journal/progress notes and borrowers are excluded. User text is escaped for SVG. Completed reads and distinct library books are explicitly distinguished; unlogged reading is not estimated.
+
+The browser produces a downloadable SVG and, when image/canvas conversion is supported, a PNG. PNG preparation happens before the share click, preserving the user gesture needed by mobile share sheets. Native file sharing is shown only where supported; downloads remain available. Changing title visibility clears old prepared files, and temporary Blob URLs are revoked on change/close. No external image uploads, public links or automatic sharing occur.
+
+Validation includes timezone boundary credit, leap-year grids, empty dates, correction propagation, literal SVG text, privacy whitelisting, preview opt-in, temporary-file cleanup and native-sharing invocation. A synthetic long-title SVG was rendered to PNG with the project's installed Sharp dependency and visually inspected for clipping/spacing; the temporary preview lives under ignored `.vercel` artifacts. This is not a claim of manual native-share testing on a physical phone.

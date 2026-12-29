@@ -1,0 +1,9 @@
+# Read what I own
+
+Recommendations now has two modes. Discover books retains the existing external genre/author/series-gap recommendations and metadata-summary presentation. Read what I own considers only physical library records marked Unread, defaulting to available copies at home. It offers genre and edition-length filters, with an explicit choice to include unknown lengths. Unknown counts are never treated as zero. Until an edition length is recorded, that copy is labeled unknown.
+
+Ranking is deterministic and explainable: explicit Up Next choices, confirmed main-series progress and the latest available personal rating for each work provide optional bonuses. Genre/author affinities come from personal ratings of at least 4/5, not ownership alone or public aggregate scores. No inferred moods, estimated dates or fake reading-order claims are generated. A missing earlier main entry blocks the confirmed-next bonus; unknown/unconfirmed ordering does not earn it. Up to six picks are shown, with at most two per author. The model does not treat publication numbering as a guarantee of story order.
+
+Cards open the normal book dialog and can add a pick to the existing five-book queue. Known Open Library work IDs can supply a short metadata summary; provider failure leaves local suggestions usable. Reasons live in a disclosure, separate from the book summary. Nothing is automatically added to a wishlist or marked read.
+
+Not now excludes a physical record for seven days; Not for me excludes it until Restore dismissed suggestions. Feedback is authenticated, same-origin, account-scoped, ownership checked and versioned in serializable writes. `tome:owned-recommendations` reports participate in validated backups with remapped physical IDs; deleted copies are omitted. Restoring/resetting feedback never modifies reading status or physical records.

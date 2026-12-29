@@ -1,0 +1,9 @@
+# Private reading journal
+
+Open Book details → Reading journal, or Library actions → Reading journal. Notes are typed Thought, Quote, Question or Summary, with optional page, chapter and reading-session anchors. The full journal searches note text, captured title, author and chapter across books, filters by type, and pages through 50 notes at a time. Selecting a book also opens its note capture form. Existing progress notes are retained separately; writing journal notes never manufactures reading pages or completions.
+
+Capture fields clear only after confirmed success; retries reuse the same request ID. Reusing an ID for changed/removed content is rejected. Concurrent inserts handle both serialization conflicts and the request-ID unique constraint. Corrections are version checked. Removal is soft and offers immediate undo. Existing literary/copy metadata is untouched. The captured title/author/ISBN/page references are snapshots, so changing an edition later does not silently rewrite quotations or page anchors.
+
+Removing a copy retains its notes and snapshot, with nullable live copy/session relationships. Copy-removal undo reattaches those relationships. JSON backups include journal notes (including removal state), validate graph/request identities and remap live keys on restore and reviewed transfer. Old empty-journal backup fingerprints remain compatible.
+
+The authenticated `/api/reading/journal` endpoint enforces account and session ownership, same-origin writes, bounded content and query values, idempotency, private/no-store responses and safe pagination cursors. `/journal` requires sign-in. Markdown export explicitly downloads the selected private notes, escapes literal HTML/Markdown and excludes removed notes; exports above 20,000 selected notes require a narrower selection. Full JSON backups retain the larger journal. Public sharing, OCR, image upload and automated emails are not part of this feature.

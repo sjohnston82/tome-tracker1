@@ -19,6 +19,7 @@ describe('reading activity HTTP', () => {
     expect((await call('/api/reading/activity', false)).status).toBe(401);
     const response = await call('/api/reading/activity?year=2024&timeZone=America%2FNew_York&userId=other'); expect(response.status).toBe(200); expect(response.headers.get('cache-control')).toContain('no-store');
     const body = await response.json(); expect(body.totals).toMatchObject({ pages: 25, books: 1 }); expect(body.months[11].pages).toBe(25); expect(body.quarters[3].finished[0].day).toBe('2024-12-31'); expect(JSON.stringify(body)).not.toContain('Private reading note');
+    expect(body.days).toMatchObject([{ day: '2024-12-31', pages: 25, entries: 1 }]);
     expect((await call('/activity')).status).toBe(200);
   });
   it('rejects malformed filters and uses the requested year’s actual dates', async () => {

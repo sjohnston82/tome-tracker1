@@ -9,9 +9,10 @@ export type FinishedRead = { sessionId: string; bookId: string; title: string; a
 export type ActivityTotals = { pages: number; books: number; completedReads: number; activeDays: number; entries: number };
 export type ActivityMonth = ActivityTotals & { month: number; label: string };
 export type ActivityQuarter = ActivityTotals & { quarter: number; state: 'complete' | 'in-progress' | 'upcoming'; finished: FinishedRead[]; busiestMonth: ActivityMonth | null; averagePagesPerActiveDay: number | null };
+export type ActivityDay = { day: string; pages: number; entries: number; finished: FinishedRead[]; books: { bookId: string; title: string; author: string; pages: number }[] };
 export type ReadingActivity = {
   year: number; timeZone: string; currentYear: number; currentQuarter: number; availableYears: number[];
-  totals: ActivityTotals; months: ActivityMonth[]; quarters: ActivityQuarter[]; undatedReadBooks: number; generatedAt: string;
+  totals: ActivityTotals; months: ActivityMonth[]; quarters: ActivityQuarter[]; days?: ActivityDay[]; undatedReadBooks: number; generatedAt: string;
 };
 export function validTimeZone(value: string) {
   try { new Intl.DateTimeFormat('en-US', { timeZone: value }).format(); return true; } catch { return false; }
@@ -32,6 +33,8 @@ export function buildReadingActivity(sessions: ActivitySession[], year: number, 
   const date = calendarDate(timeZone), today = date(now), currentQuarter = Math.ceil(today.month / 3);
   const years = new Set([today.year, year]);
   const monthly = monthLabels.map((label, index) => ({ month: index + 1, label, pages: 0, entries: 0, days: new Set<string>(), finished: [] as FinishedRead[] }));
+  const daily = new Map<string, ActivityDay>();
+  const dayRecord = (day: string) => { let item = daily.get(day); if (!item) { item = { day, pages: 0, entries: 0, finished: [], books: [] }; daily.set(day, item); } return item; };
   for (const session of sessions) {
     let highWater = session.baselinePage;
     const logs = [...session.logs].filter(log => new Date(log.occurredAt).getTime() <= now.getTime()).sort((a, b) => new Date(a.occurredAt).getTime() - new Date(b.occurredAt).getTime() || new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime() || a.id.localeCompare(b.id));
@@ -41,11 +44,15 @@ export function buildReadingActivity(sessions: ActivitySession[], year: number, 
       const day = date(log.occurredAt); years.add(day.year);
       if (day.year !== year) continue;
       const month = monthly[day.month - 1]; month.pages += delta; month.entries++;
+      const item = dayRecord(day.day); item.pages += delta; item.entries++;
+      let book = item.books.find(book => book.bookId === session.book.id);
+      if (!book) { book = { bookId: session.book.id, title: session.book.title, author: session.book.author.name, pages: 0 }; item.books.push(book); }
+      book.pages += delta;
       if (delta > 0) month.days.add(day.day);
     }
     if (session.finishedAt && new Date(session.finishedAt).getTime() <= now.getTime()) {
       const day = date(session.finishedAt); years.add(day.year);
-      if (day.year === year) monthly[day.month - 1].finished.push({ sessionId: session.id, bookId: session.book.id, title: session.book.title, author: session.book.author.name, finishedAt: session.finishedAt, day: day.day });
+      if (day.year === year) { const read = { sessionId: session.id, bookId: session.book.id, title: session.book.title, author: session.book.author.name, finishedAt: session.finishedAt, day: day.day }; monthly[day.month - 1].finished.push(read); dayRecord(day.day).finished.push(read); }
     }
   }
   const summarize = (items: typeof monthly): ActivityTotals => ({ pages: items.reduce((n, item) => n + item.pages, 0), entries: items.reduce((n, item) => n + item.entries, 0), books: new Set(items.flatMap(item => item.finished.map(read => read.bookId))).size, completedReads: items.reduce((n, item) => n + item.finished.length, 0), activeDays: new Set(items.flatMap(item => [...item.days])).size });
@@ -56,5 +63,5 @@ export function buildReadingActivity(sessions: ActivitySession[], year: number, 
     const state: ActivityQuarter['state'] = year > today.year || (year === today.year && quarter > currentQuarter) ? 'upcoming' : year === today.year && quarter === currentQuarter ? 'in-progress' : 'complete';
     return { quarter, state, ...totals, finished: items.flatMap(item => item.finished).sort((a, b) => b.finishedAt.localeCompare(a.finishedAt) || a.sessionId.localeCompare(b.sessionId)), busiestMonth: busiest, averagePagesPerActiveDay: totals.activeDays ? Math.round(totals.pages / totals.activeDays * 10) / 10 : null };
   });
-  return { year, timeZone, currentYear: today.year, currentQuarter, availableYears: [...years].sort((a, b) => b - a), totals: summarize(monthly), months, quarters, undatedReadBooks, generatedAt: now.toISOString() };
+  return { year, timeZone, currentYear: today.year, currentQuarter, availableYears: [...years].sort((a, b) => b - a), totals: summarize(monthly), months, quarters, days: [...daily.values()].sort((a, b) => a.day.localeCompare(b.day)), undatedReadBooks, generatedAt: now.toISOString() };
 }

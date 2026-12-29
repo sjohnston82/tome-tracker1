@@ -74,8 +74,9 @@ async function revertAction(tx: Prisma.TransactionClient, userId: string, token:
     const existingAuthor = await tx.author.findFirst({ where: { userId, OR: [{ id: book.authorId }, { name: author.name }] } });
     const restoredAuthor = existingAuthor ?? await tx.author.create({ data: { ...author, userId } });
     await tx.book.create({ data: { ...book, authorId: restoredAuthor.id, updatedAt: new Date(Math.max(Date.now(), new Date(book.updatedAt).getTime() + 1)) } });
+    await tx.journalEntry.updateMany({ where: { userId, bookKey: book.id, bookId: null }, data: { bookId: book.id } });
     if (contents.length) await tx.bookContent.createMany({ data: contents });
-    for (const { logs, ...session } of readingSessions) { await tx.readingSession.create({ data: session }); await tx.readingReflection.updateMany({ where: { userId, readKey: session.id, sessionId: null }, data: { sessionId: session.id } }); if (logs.length) await tx.readingLog.createMany({ data: logs }); }
+    for (const { logs, ...session } of readingSessions) { await tx.readingSession.create({ data: session }); await tx.readingReflection.updateMany({ where: { userId, readKey: session.id, sessionId: null }, data: { sessionId: session.id } }); await tx.journalEntry.updateMany({ where: { userId, sessionKey: session.id, sessionId: null }, data: { sessionId: session.id } }); if (logs.length) await tx.readingLog.createMany({ data: logs }); }
   } else if (row.kind === 'purchase') {
     const book = await tx.book.findFirst({ where: { id: payload.bookId, userId }, include: { _count: { select: { readingSessions: true } } } });
     if (!book || book.updatedAt.toISOString() !== payload.updatedAt || book._count.readingSessions) throw new LibraryActionError('This copy changed after purchase. Undo would lose newer details or reading history.');

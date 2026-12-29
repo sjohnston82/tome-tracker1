@@ -6,10 +6,10 @@ The fourteen features in `competitive-analysis-2026-12-29.md` are implemented in
 2. Owned-book Up Next queue — complete. Full unit/UI regression: 631 passed, plus the additional proxy-origin regression passed (632 total). All 110 database tests and all 43 HTTP checks passed; TypeScript/unused checks passed. Five-copy ordered queue, stale/concurrent-save protection, account isolation, loan visibility and backup/transfer remapping verified.
 3. Personal ratings and finish reflections — complete. 634 unit/UI tests, all 116 database tests and all 44 HTTP checks passed; TypeScript/unused checks passed. Shared overall opinions, separate rereads, ambiguity/context/version guards, private optional UI, backup/transfer remapping and removal undo validated.
 4. Optional reading goals — complete. All 636 unit/UI tests, 118 database tests and 45 HTTP checks passed; TypeScript/unused checks passed. Defaults disabled, annual/page targets, explicit reread counting, honest historical coverage, account/year isolation, concurrent/stale writes and backup persistence verified. Run database and HTTP suites sequentially against the shared disposable database (CI uses separate job databases); concurrent suite writes exhausted retries in one bulk-import test, and the entire database suite passed serially without code/test weakening.
-5. Owned-unread recommendations — in progress.
-6. Searchable reading journal — pending.
-7. Calendar and shareable recaps — pending.
-8. Named saved filters — pending.
+5. Owned-unread recommendations — complete. All 641 unit/UI tests, 120 database tests and 46 HTTP checks passed; TypeScript/unused checks passed. Owned/status/availability/genre/length filters, actual personal-rating signals, conservative series bonus, queue actions, seven-day/permanent dismissals, account privacy and backup/transfer remapping verified. External discovery and its summary-first presentation remain covered by regression tests.
+6. Searchable reading journal — complete. All 643 unit/UI tests, 125 database tests and 47 HTTP checks passed; TypeScript/unused checks passed. Typed/anchored notes, exact-text capture, safe cross-book search/pagination, idempotent competing saves, versioned corrections, soft removal/undo, snapshot preservation, copy-removal undo, private Markdown export and backup/transfer remapping verified.
+7. Calendar and shareable recaps — complete. All 648 unit/UI tests, 125 database tests and 47 HTTP checks passed; TypeScript/unused checks passed. Daily/monthly/year totals, timezone boundaries, leap years, corrections, empty dates, recap privacy/escaping, opt-in titles, Blob cleanup and prepared native PNG sharing verified. Synthetic recap PNG visually inspected; physical-phone native sharing has not been manually tested.
+8. Named saved filters — in progress.
 9. Richer Goodreads migration — pending.
 10. Coordinated edition correction — pending.
 11. Physical inventory audits — pending.

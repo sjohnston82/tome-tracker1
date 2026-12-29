@@ -6,10 +6,12 @@ import { ReferenceCover } from '@/components/series/reference-cover';
 import { BookCover } from '@/components/library/book-cover';
 import { Button } from '@/components/ui/button';
 import { useCacheOwner } from '@/lib/offline/owner';
+import { OwnedRecommendations } from '@/components/library/owned-recommendations';
 import type { Recommendation } from '@/lib/recommendations/model';
 type Result = { suggestions: Recommendation[]; warning: string | null; hasLibrary: boolean; missingGenres?: string[] };
 export default function RecommendationsPage() {
   const owner = useCacheOwner();
+  const [mode, setMode] = useState<'discover' | 'owned'>('discover');
   const [state, setState] = useState<{ owner: string; data: Result } | null>(null);
   const [loading, setLoading] = useState(false), [error, setError] = useState(''), [message, setMessage] = useState('');
   const [saving, setSaving] = useState(''), [added, setAdded] = useState<Set<string>>(new Set()), [online, setOnline] = useState(true), [revision, setRevision] = useState(0);
@@ -21,7 +23,7 @@ export default function RecommendationsPage() {
     setState(null); setAdded(new Set()); setError(''); setMessage(''); setSaving(''); setOnline(navigator.onLine); setLoading(!!owner);
     const connection = () => setOnline(navigator.onLine);
     window.addEventListener('online', connection); window.addEventListener('offline', connection);
-    if (owner) void (async () => {
+    if (owner && mode === 'discover') void (async () => {
       try {
         if (!navigator.onLine) throw new Error('Connect to the internet to find book suggestions. Your saved shopping list is still available.');
         const response = await fetch(`/api/recommendations?${new URLSearchParams(applied.map(id => ['genre', id]))}`, { cache: 'no-store', signal: controller.signal });
@@ -33,8 +35,9 @@ export default function RecommendationsPage() {
       } catch (cause) { if (!controller.signal.aborted) setError(cause instanceof Error ? cause.message : 'Could not load suggestions.'); }
       finally { if (!controller.signal.aborted) setLoading(false); }
     })();
+    if (mode === 'owned') setLoading(false);
     return () => { controller.abort(); window.removeEventListener('online', connection); window.removeEventListener('offline', connection); };
-  }, [owner, revision, genreKey]);
+  }, [owner, revision, genreKey, mode]);
   const result = state?.owner === owner ? state.data : null;
   async function save(item: Recommendation) {
     const signal = lifetime.current?.signal;
@@ -50,7 +53,8 @@ export default function RecommendationsPage() {
     finally { if (!signal?.aborted) { locked.current = false; setSaving(''); } }
   }
   return <div className="max-w-6xl mx-auto px-5 sm:px-8 pt-3 pb-6 space-y-6"><header className="page-heading"><p className="page-kicker">The next good read</p><h1>Find your next book</h1><p className="page-subtitle">Highly rated discoveries across your chosen genres, plus the first missing books in a few of your series. Browse a short book summary, then save anything that catches your eye.</p><div className="flex flex-wrap gap-5 mt-4"><Link href="/wishlist" className="underline">Your wishlist</Link><Link href="/shopping" className="underline">Shopping mode</Link></div></header>
-    {!owner ? <p><Link href="/login?redirect=%2Frecommendations" className="underline">Sign in for personal suggestions.</Link></p> : <>
+    <div role="group" aria-label="Recommendation source" className="flex flex-wrap gap-2"><Button variant={mode === 'discover' ? 'primary' : 'secondary'} aria-pressed={mode === 'discover'} onClick={() => setMode('discover')}>Discover books</Button><Button variant={mode === 'owned' ? 'primary' : 'secondary'} aria-pressed={mode === 'owned'} onClick={() => setMode('owned')}>Read what I own</Button></div>
+    {!owner ? <p><Link href="/login?redirect=%2Frecommendations" className="underline">Sign in for personal suggestions.</Link></p> : mode === 'owned' ? <OwnedRecommendations key={owner} /> : <>
       {error && <p role="alert">{error}</p>}{message && <p role="status" className="shopping-readiness">{message}</p>}
       {result?.warning && <p role="status">{result.warning}</p>}
       <fieldset className="shopping-readiness"><legend className="font-semibold px-2">Genres to explore</legend><p className="text-sm">Choose one to four genres. Discovery picks need at least {MIN_RATING}/5 from {MIN_RATINGS} Open Library readers. Refresh for another random mix; small pools may repeat.</p><div className="flex flex-wrap gap-x-6 gap-y-3">{GENRES.map(genre => <label className="inline-flex gap-2 items-center text-sm" key={genre.id}><input type="checkbox" checked={genres.includes(genre.id)} disabled={!!saving || loading || (!genres.includes(genre.id) && genres.length >= 4)} onChange={event => setGenres(previous => event.target.checked ? [...previous, genre.id] : previous.filter(id => id !== genre.id))} />{genre.name}</label>)}</div>

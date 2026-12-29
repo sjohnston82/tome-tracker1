@@ -1,3 +1,5 @@
+import { journalKinds } from '@/lib/reading/journal';
+import { OWNED_FEEDBACK, ownedFeedback } from '@/lib/recommendations/owned';
 import { personalDetails } from '@/lib/books/personal-details';
 import { lifecycleEvents } from '@/lib/reading/lifecycle';
 import { UP_NEXT_DATASET, upNextState } from '@/lib/reading/up-next';
@@ -24,14 +26,16 @@ const log = z.object({ id, sessionId: id, requestId: id, page: z.number().int().
 const collectionImport = z.object({ id, dataset: text.min(1), manifest: z.json(), report: z.json(), updatedAt: date });
 const wish = wishlistInput.extend({ id, identity: text, version: z.number().int().nonnegative(), ...timestamps });
 const reflection = z.object({ id, workId: id, sessionId: id.nullable(), readKey: id, rating: z.number().min(0.5).max(5).multipleOf(0.5).nullable(), reflection: z.string().max(5000), recommend: z.boolean().nullable(), source: z.enum(['manual', 'goodreads']), version: z.number().int().nonnegative(), ...timestamps });
-export const backupSchema = z.object({ format: z.literal('tome-tracker-backup'), version: z.literal(1), exportedAt: date, authors: z.array(author).max(10000), works: z.array(work).max(20000), books: z.array(book).max(10000), series: z.array(series).max(10000), entries: z.array(entry).max(30000), contents: z.array(content).max(30000), sessions: z.array(session).max(30000), logs: z.array(log).max(100000), imports: z.array(collectionImport).max(1000), wishlist: z.array(wish).max(10000).default([]), reflections: z.array(reflection).max(30000).default([]) }).superRefine((data, ctx) => {
+const journal = z.object({ id, bookId: id.nullable(), bookKey: id, sessionId: id.nullable(), sessionKey: id.nullable(), requestId: id, title: z.string().max(500), authorName: z.string().max(250), isbn13: optionalText, kind: z.enum(journalKinds), text: z.string().min(1).max(10000), page: z.number().int().min(0).max(1000000).nullable(), chapter: z.string().max(100).nullable(), version: z.number().int().nonnegative(), deletedAt: date.nullable(), ...timestamps });
+export const backupSchema = z.object({ format: z.literal('tome-tracker-backup'), version: z.literal(1), exportedAt: date, authors: z.array(author).max(10000), works: z.array(work).max(20000), books: z.array(book).max(10000), series: z.array(series).max(10000), entries: z.array(entry).max(30000), contents: z.array(content).max(30000), sessions: z.array(session).max(30000), logs: z.array(log).max(100000), imports: z.array(collectionImport).max(1000), wishlist: z.array(wish).max(10000).default([]), reflections: z.array(reflection).max(30000).default([]), journal: z.array(journal).max(100000).default([]) }).superRefine((data, ctx) => {
+  if (data.imports.some(row => row.dataset === OWNED_FEEDBACK && !ownedFeedback.safeParse(row.report).success)) ctx.addIssue({ code: 'custom', message: 'Backup contains invalid recommendation feedback.' });
   if (data.imports.some(row => !validGoalReport(row.dataset, row.report))) ctx.addIssue({ code: 'custom', message: 'Backup contains invalid reading goals.' });
   if (data.imports.some(row => row.dataset === UP_NEXT_DATASET && !upNextState.safeParse(row.report).success)) ctx.addIssue({ code: 'custom', message: 'Backup contains invalid Up Next data.' });
   if (data.imports.some(row => row.dataset === OWNERSHIP_DATASET && !exclusionSchema.safeParse(row.report).success)) ctx.addIssue({ code: 'custom', message: 'Backup contains invalid ownership decisions.' });
   if (data.imports.some(row => row.dataset === MANAGEMENT_DATASET && !managementSchema.safeParse(row.report).success)) ctx.addIssue({ code: 'custom', message: 'Backup contains invalid series management data.' });
   const fail = (message: string) => ctx.addIssue({ code: 'custom', message });
   const unique = (values: (string | null)[], label: string) => { const valid = values.filter(v => v !== null); if (new Set(valid).size !== valid.length) fail(`Duplicate ${label} in backup.`); };
-  for (const name of ['authors', 'works', 'books', 'series', 'entries', 'sessions', 'logs', 'imports', 'wishlist', 'reflections'] as const) unique(data[name].map(x => x.id), name);
+  for (const name of ['authors', 'works', 'books', 'series', 'entries', 'sessions', 'logs', 'imports', 'wishlist', 'reflections', 'journal'] as const) unique(data[name].map(x => x.id), name);
   unique(data.wishlist.map(w => w.identity), 'wishlist identity'); unique(data.wishlist.map(w => w.isbn13), 'wishlist ISBN');
   if (data.wishlist.some(w => w.identity !== wishlistIdentity(w.title, w.authorName))) fail('Backup contains an invalid wishlist identity.');
   unique(data.authors.map(a => a.name), 'author name'); unique(data.series.map(s => s.name), 'series name'); unique(data.books.map(b => b.isbn13), 'ISBN'); unique(data.books.map(b => b.importKey), 'book import key'); unique(data.works.map(w => w.importKey), 'work import key'); unique(data.imports.map(i => i.dataset), 'dataset');
@@ -40,6 +44,8 @@ export const backupSchema = z.object({ format: z.literal('tome-tracker-backup'),
   if (data.books.some(b => !authors.has(b.authorId) || (b.workId !== null && !works.has(b.workId))) || data.entries.some(e => !series.has(e.seriesId) || !works.has(e.workId)) || data.contents.some(c => !books.has(c.bookId) || !works.has(c.workId)) || data.sessions.some(s => !books.has(s.bookId)) || data.logs.some(l => !sessions.has(l.sessionId))) fail('Backup contains a missing relationship.');
   unique(data.reflections.map(r => JSON.stringify([r.workId, r.readKey])), 'work reflection');
   if (data.reflections.some(r => !works.has(r.workId) || (r.sessionId !== null && (!sessions.has(r.sessionId) || r.readKey !== r.sessionId)))) fail('Backup contains an invalid reflection relationship.');
+  unique(data.journal.map(note => note.requestId), 'journal request');
+  if (data.journal.some(note => (note.bookId !== null && (!books.has(note.bookId) || note.bookKey !== note.bookId)) || (note.sessionId !== null && (!sessions.has(note.sessionId) || note.sessionKey !== note.sessionId)))) fail('Backup contains an invalid journal relationship.');
   const sessionMap = new Map(data.sessions.map(s => [s.id, s]));
   if (data.sessions.some(s => s.totalPages !== null && s.baselinePage > s.totalPages) || data.logs.some(l => { const s = sessionMap.get(l.sessionId); return s && (l.page < s.baselinePage || (s.totalPages !== null && l.page > s.totalPages)); })) fail('Backup contains invalid reading page values.');
 });

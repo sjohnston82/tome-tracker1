@@ -7,6 +7,8 @@ import { useCacheOwner } from '@/lib/offline/owner';
 import { useOfflineLibrary } from '@/lib/hooks/useOfflineLibrary';
 import type { ActivityTotals, FinishedRead, ReadingActivity } from '@/lib/reading/activity';
 import { ReadingGoals } from '@/components/library/reading-goals';
+import { ReadingCalendar } from '@/components/library/reading-calendar';
+import { ShareRecap } from '@/components/library/share-recap';
 
 const number = (value: number) => value.toLocaleString();
 const quarterNames = ['January–March', 'April–June', 'July–September', 'October–December'];
@@ -63,6 +65,7 @@ export default function ActivityPage() {
         {!data.totals.entries && !data.totals.completedReads && <div className="bg-blue-50 dark:bg-blue-950 rounded-xl p-5 space-y-2"><h3 className="font-semibold">Your {data.year} story starts with a reading log</h3><p className="text-sm">Open an unread or currently reading book and record your next stopping point. Historical Read labels remain separate.</p><Link href="/library" className="text-blue-700 dark:text-blue-300 underline text-sm">Find a book in your library</Link></div>}
       </section>
       <ReadingGoals key={`${userId}:${data.year}`} activity={data} />
+      <ReadingCalendar key={`${userId}:calendar:${data.year}`} activity={data} />
       <section aria-labelledby="monthly-pages-title" className="space-y-4">
         <div><h2 id="monthly-pages-title" className="text-xl font-semibold">Pages by month</h2><p className="text-sm text-gray-500">New pages reached at recorded stopping points · {data.year}. Select a month for details.</p></div>
         <div className="border rounded-xl overflow-hidden divide-y divide-gray-100 dark:divide-gray-800">{data.months.map(item => <button key={item.month} type="button" aria-pressed={month === item.month} aria-label={`${item.label}: ${number(item.pages)} pages logged, ${item.books} books finished`} onClick={() => setMonth(previous => previous === item.month ? null : item.month)} className={`w-full grid grid-cols-[3rem_minmax(0,1fr)_4rem] sm:grid-cols-[6rem_minmax(0,1fr)_5rem] gap-3 items-center text-left px-4 py-2.5 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-600 ${month === item.month ? 'bg-blue-50 dark:bg-blue-950' : 'hover:bg-gray-50 dark:hover:bg-gray-800'}`}>
@@ -73,6 +76,7 @@ export default function ActivityPage() {
       {selectedQuarter && <section aria-labelledby="quarter-title" className="bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl p-5 sm:p-6 space-y-5">
         <div className="flex flex-wrap justify-between items-end gap-3"><div><p className="text-xs font-semibold uppercase tracking-widest text-blue-700 dark:text-blue-300">Quarterly recap{selectedQuarter.state === 'in-progress' ? ' · So far' : selectedQuarter.state === 'upcoming' ? ' · Upcoming' : ''}</p><h2 id="quarter-title" className="text-2xl font-semibold mt-2">Q{selectedQuarter.quarter} {data.year}</h2><p className="text-sm text-gray-500">{quarterNames[selectedQuarter.quarter - 1]}</p></div><label className="text-sm font-medium">Quarter<select aria-label="Recap quarter" className="block border rounded-lg p-2 mt-1 bg-white dark:bg-gray-800" value={selectedQuarter.quarter} onChange={event => setQuarter(Number(event.target.value))}>{data.quarters.map(q => <option key={q.quarter} value={q.quarter}>Q{q.quarter}{q.state === 'in-progress' ? ' · so far' : q.state === 'upcoming' ? ' · upcoming' : ''}</option>)}</select></label></div>
         <Totals totals={selectedQuarter} />
+        <ShareRecap key={`${userId}:${data.year}:${selectedQuarter.quarter}`} year={data.year} quarter={selectedQuarter} />
         {selectedQuarter.completedReads > selectedQuarter.books && <p className="text-sm">{selectedQuarter.completedReads} completed reads across {selectedQuarter.books} unique books, including rereads.</p>}
         {selectedQuarter.state === 'upcoming' ? <p className="text-sm text-gray-500">This quarter has not started. Its recap will grow as you record activity.</p> : <>
           {selectedQuarter.busiestMonth && <div className="border-t dark:border-gray-700 pt-4 space-y-2"><h3 className="font-semibold">From your recorded activity</h3><p className="text-sm">{selectedQuarter.busiestMonth.label} had the most logged pages this quarter ({number(selectedQuarter.busiestMonth.pages)}{data.months.filter(m => Math.ceil(m.month / 3) === selectedQuarter.quarter && m.pages === selectedQuarter.busiestMonth!.pages).length > 1 ? ', tied with another month' : ''}).</p><p className="text-sm">You logged an average of {selectedQuarter.averagePagesPerActiveDay} new pages on days with progress. This reflects logged stops, not reading speed or time spent.</p></div>}

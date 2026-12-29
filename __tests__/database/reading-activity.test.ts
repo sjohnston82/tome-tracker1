@@ -27,6 +27,7 @@ describe('reading activity persistence and account isolation', () => {
     const result = await getReadingActivity(owner, 2026, 'UTC');
     expect(result.totals).toMatchObject({ pages: 70, books: 1, completedReads: 1, activeDays: 2 }); expect(result.undatedReadBooks).toBe(1);
     expect(result.months[0].pages).toBe(10); expect(result.months[3].pages).toBe(60);
+    expect(result.days?.map(day => [day.day, day.pages])).toEqual([['2026-01-10', 10], ['2026-04-10', 60]]);
     expect(JSON.stringify(result)).not.toContain('Private Other'); expect(JSON.stringify(result)).not.toContain('Secret Other Note');
     expect(result.quarters[1].finished[0]).toMatchObject({ bookId, title: 'Dated Novel', day: '2026-04-10' });
     expect((await getReadingActivity(other, 2026, 'UTC')).totals.pages).toBe(999);
@@ -34,6 +35,7 @@ describe('reading activity persistence and account isolation', () => {
   it('recomputes dates, pages and completions after actual edit and removal operations', async () => {
     let { session } = await recordReading(owner, bookId, { action: 'edit', sessionId, version: 0, entryId, page: 280, occurredAt: '2026-05-10T12:00:00Z', note: 'Corrected date and page' });
     let result = await getReadingActivity(owner, 2026, 'UTC'); expect(result.months[3].pages).toBe(0); expect(result.months[4].pages).toBe(40); expect(result.totals.pages).toBe(50);
+    expect(result.days?.some(day => day.day === '2026-04-10')).toBe(false); expect(result.days?.find(day => day.day === '2026-05-10')?.pages).toBe(40);
     await recordReading(owner, bookId, { action: 'delete', sessionId, version: session.version, entryId });
     result = await getReadingActivity(owner, 2026, 'UTC'); expect(result.totals).toMatchObject({ pages: 10, books: 0 }); expect(result.quarters[1].finished).toEqual([]); expect(result.undatedReadBooks).toBe(1);
     expect(await prisma.book.count({ where: { userId: owner } })).toBe(2);

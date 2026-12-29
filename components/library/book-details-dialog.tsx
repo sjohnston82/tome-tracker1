@@ -11,6 +11,7 @@ import { CopyDetails } from './copy-details';
 import { CoverPicker } from './cover-picker';
 import { ReadingTracker } from './reading-tracker';
 import { ReflectionSection } from './reading-reflection';
+import { JournalSection } from './reading-journal';
 
 export function BookDetailsDialog({ bookId, initialEdit = false, onClose, onChanged, fallbackFocus }: { bookId: string; initialEdit?: boolean; onClose: () => void; onChanged: () => void | Promise<void>; fallbackFocus?: () => void }) {
   const { book, loading, error, deleteBook, refresh } = useBook(bookId);
@@ -48,6 +49,7 @@ export function BookDetailsDialog({ bookId, initialEdit = false, onClose, onChan
           <details className="book-details-section" open={readingOpen ?? book.readingStatus === 'READING'} onToggle={event => setReadingOpen(event.currentTarget.open)}><summary>Reading progress &amp; history</summary><div className="book-details-section-content"><ReadingTracker key={book.id} bookId={book.id} status={book.readingStatus ?? 'UNKNOWN'} onChanged={changed} /></div></details>
           <details className="book-details-section"><summary>Your copy &amp; lending</summary><CopyDetails key={book.id} book={book} onSaved={changed} /></details>
           <ReflectionSection className="book-details-section" bookId={book.id} onSaved={changed} />
+          <JournalSection bookId={book.id} />
           <details className="book-details-section"><summary>Book information</summary><dl className="book-details-metadata">
             {book.isbn13 && <><dt>ISBN</dt><dd>{book.isbn13}</dd></>}{book.publisher && <><dt>Publisher</dt><dd>{book.publisher}</dd></>}{book.publicationYear && <><dt>Publication year</dt><dd>{book.publicationYear}</dd></>}{!!book.tags?.length && <><dt>Tags</dt><dd>{book.tags.join(', ')}</dd></>}{!!book.genres?.length && <><dt>Genres</dt><dd>{book.genres.join(', ')}</dd></>}{book.source && <><dt>Added via</dt><dd className="capitalize">{book.source.toLowerCase()}</dd></>}
           </dl></details>

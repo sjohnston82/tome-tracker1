@@ -76,6 +76,7 @@ export default function LibraryPage() {
           <ActionMenu label="Library actions" items={[
             { label: 'Shopping mode', href: '/shopping' },
             { label: 'Reading activity', href: '/activity' },
+            { label: 'Reading journal', href: '/journal' },
             { label: 'Explore series', href: '/series' },
             { label: 'Review metadata', href: '/library/review' },
             { label: 'Edit multiple books', onSelect: () => setBulk(true) },

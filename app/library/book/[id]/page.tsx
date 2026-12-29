@@ -8,6 +8,7 @@ import { BookCover } from '@/components/library/book-cover';
 import { CopyDetails } from '@/components/library/copy-details';
 import { ReadingTracker } from '@/components/library/reading-tracker';
 import { ReflectionSection } from '@/components/library/reading-reflection';
+import { JournalSection } from '@/components/library/reading-journal';
 import { BookEditDialog } from '@/components/library/book-edit-dialog';
 
 export default function BookDetailPage() {
@@ -27,6 +28,7 @@ export default function BookDetailPage() {
       <CoverPicker book={book} onSaved={refresh} />
       <CopyDetails key={book.id} book={book} onSaved={refresh} />
       <ReflectionSection key={`reflection:${book.id}`} bookId={book.id} className="mb-5 border rounded-xl p-4" onSaved={refresh} />
+      <JournalSection key={`journal:${book.id}`} bookId={book.id} />
       <div className="border rounded-xl p-4 mb-5 space-y-3"><h2 className="font-semibold text-lg">Reading log</h2><ReadingTracker bookId={book.id} status={book.readingStatus ?? 'UNKNOWN'} onChanged={refresh} /></div>
       <label className="block text-sm mb-5">Reading status<select aria-label="Reading status" className="block border rounded-lg px-3 py-2 mt-2 bg-white dark:bg-gray-900" value={book.readingStatus ?? 'UNKNOWN'} disabled={saving} onChange={async event => {
         setSaving(true);
