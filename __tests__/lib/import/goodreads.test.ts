@@ -11,7 +11,7 @@ describe('Goodreads parsing and safe import planning', () => {
     const text = readFileSync('examples/goodreads/mock-goodreads.csv', 'utf8');
     const input = await parseGoodreads(text, 'mock-goodreads.csv'), plan = planGoodreads(input, [], [], {});
     expect(input.rows).toHaveLength(9);
-    expect(plan.summary).toEqual({ library: 5, wishlist: 1, reused: 0, skipped: 1, duplicates: 2, review: 0, statuses: { READ: 2, UNREAD: 1, READING: 1, UNKNOWN: 1 } });
+    expect(plan.summary).toEqual({ library: 5, wishlist: 1, reused: 0, skipped: 1, duplicates: 2, review: 0, statuses: { PAUSED: 0, DNF: 1, READ: 2, UNREAD: 1, READING: 1, UNKNOWN: 0 } });
     expect(plan.ready).toBe(true);
     expect(input.rows.every(row => row.title.startsWith('[TOME TEST]'))).toBe(true);
     expect(input.rows[1].authorName.split(' / ')).toHaveLength(3);
@@ -28,12 +28,12 @@ describe('Goodreads parsing and safe import planning', () => {
   it('recognizes real export columns, quoted ISBNs, statuses, ownership and wishlist destinations', async () => {
     const input = await draft();
     expect(input.rows.map(row => row.destination)).toEqual(['library', 'wishlist', 'skip', 'library', 'library']);
-    expect(input.rows.map(row => row.readingStatus)).toEqual(['READ', 'UNREAD', 'READ', 'READING', 'UNKNOWN']);
+    expect(input.rows.map(row => row.readingStatus)).toEqual(['READ', 'UNREAD', 'READ', 'READING', 'DNF']);
     expect(input.rows[0]).toMatchObject({ title: 'First Book', seriesName: 'A Series', seriesNumber: '0', publicationYear: '1952' });
     expect(input.rows[3]).toMatchObject({ title: 'Current Book (Illustrated Edition)', publicationYear: '2005' });
-    expect(input.rows[4].note).toContain('Unknown');
+    expect(input.rows[4].note).toBe('');
     const plan = planGoodreads(input, [], [], {});
-    expect(plan.summary).toMatchObject({ library: 3, wishlist: 1, skipped: 1, review: 0, statuses: { READ: 1, READING: 1, UNKNOWN: 1, UNREAD: 0 } });
+    expect(plan.summary).toMatchObject({ library: 3, wishlist: 1, skipped: 1, review: 0, statuses: { PAUSED: 0, DNF: 1, READ: 1, READING: 1, UNKNOWN: 0, UNREAD: 0 } });
     expect(plan.physical.actions[0].value.isbn13).toBe('9780553579901');
     expect(plan.ready).toBe(true);
   });

@@ -2,6 +2,7 @@ import { retryTransaction } from '@/lib/transaction-retry'
 import { Prisma } from '@prisma/client'
 import { prisma } from '@/lib/db'
 import type { ReadingInput } from './validation'
+import { lifecycleEvents, readingState } from './lifecycle'
 
 const include = { logs: { orderBy: [{ occurredAt: 'asc' as const }, { createdAt: 'asc' as const }, { id: 'asc' as const }] } }
 export class ReadingError extends Error {
@@ -32,6 +33,15 @@ export async function recordReading(userId: string, bookId: string, input: Readi
     // A retried request must not create another entry, even after its version advanced.
     if (input.action === 'log' && session.logs.some(log => log.requestId === input.requestId)) return { session }
     if (session.version !== input.version) return reject('This reading log changed elsewhere. Refresh before saving again.', 409)
+    if (input.action === 'state') {
+      if (session.finishedAt) return reject('A completed read cannot be paused or abandoned.', 409)
+      const events = lifecycleEvents.parse(session.stateEvents)
+      if (readingState(events) === input.state) return { session }
+      if (events.length >= 10000) return reject('This session has reached its state-change limit.')
+      const updated = await tx.readingSession.update({ where: { id: session.id }, data: { stateEvents: [...events, { state: input.state, reason: input.reason, occurredAt: new Date().toISOString() }], version: { increment: 1 } }, include })
+      await tx.book.update({ where: { id: bookId }, data: { readingStatus: input.state } })
+      return { session: updated }
+    }
     let finishedAt = session.finishedAt
     if (input.action === 'settings') {
       if (session.logs.some(log => log.page < input.baselinePage)) return reject('The starting page cannot exceed an existing logged page.')
@@ -55,6 +65,7 @@ export async function recordReading(userId: string, bookId: string, input: Readi
       if (occurredAt.getTime() < firstMinute) return reject('Progress must be logged after tracking began; earlier pages are not estimated.')
       if (occurredAt.getTime() > Date.now() + 60000) return reject('The reading time cannot be in the future.')
       if (input.action === 'log') {
+        if (readingState(session.stateEvents) !== 'READING') return reject('Resume this read before logging more progress.', 409)
         if (finishedAt) return reject('This reading session is already finished.', 409)
         if (session.logs.length >= 10000) return reject('This reading session has reached its entry limit.')
         if (input.finish && session.logs.some(log => log.page > input.page || log.occurredAt > occurredAt)) return reject('Completion must be after all other entries and at or beyond their pages.')

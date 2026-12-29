@@ -37,7 +37,7 @@ export async function applyExcelImport(userId: string, token: string) {
     const plan = planExcelImport(draft, books, links);
     if (!plan.ready) throw new ExcelImportError('Resolve or skip the rows needing review, then preview again.', 409);
     const ids = new Map<number, string>();
-    const actualStatuses = { READ: 0, UNREAD: 0, READING: 0, UNKNOWN: 0 };
+    const actualStatuses = { PAUSED: 0, DNF: 0, READ: 0, UNREAD: 0, READING: 0, UNKNOWN: 0 };
     for (const action of plan.actions) {
       if (!['add', 'reuse'].includes(action.result.action)) continue;
       let id = action.existingId;

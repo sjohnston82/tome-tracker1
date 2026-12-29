@@ -2,7 +2,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { prisma } from '@/lib/db';
 import { createToken } from '@/lib/auth/jwt';
-if (process.env.RUN_DATABASE_TESTS !== 'true' || !process.env.DATABASE_URL || new URL(process.env.DATABASE_URL).hostname !== 'localhost') throw new Error('Scan HTTP tests require an explicitly enabled disposable localhost database');
+if (process.env.RUN_DATABASE_TESTS !== 'true' || !process.env.DATABASE_URL || !['localhost', '127.0.0.1'].includes(new URL(process.env.DATABASE_URL).hostname)) throw new Error('Scan HTTP tests require an explicitly enabled disposable localhost database');
 let owner: string, other: string, cookie: string, bookId: string, foreignId: string;
 const call = (path: string, body: unknown, method = 'POST', signed = true) => fetch(`http://localhost:3000${path}`, { method, headers: { 'Content-Type': 'application/json', ...(signed ? { Cookie: cookie } : {}) }, body: JSON.stringify(body) });
 beforeAll(async () => {

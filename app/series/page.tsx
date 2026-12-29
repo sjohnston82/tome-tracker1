@@ -14,7 +14,7 @@ import { Input } from '@/components/ui/input'
 import { ActionMenu } from '@/components/ui/action-menu'
 import { EditorDialog } from '@/components/ui/editor-dialog'
 
-const statuses = { UNKNOWN: 'Unknown', UNREAD: 'Unread', READING: 'Currently reading', READ: 'Read' }
+const statuses = { UNKNOWN: 'Unknown', UNREAD: 'Unread', READING: 'Currently reading', PAUSED: 'Paused', DNF: 'Did not finish', READ: 'Read' }
 type ImportReport = { ready: boolean; applied?: boolean; reconciled?: boolean; actualOwned?: number; actualStatuses?: Record<string, number>; summary: { sourceOwned: number; newOwned: number; existingOwned: number; series: number; entries: number; expectedStatuses: Record<string, number> }; issues: { code: string; message: string; title?: string; sourceKey: string; blocking?: boolean }[] }
 type Candidate = { openLibraryId: string; title: string; authors: string[]; publicationYear: number | null; sourceUrl: string }
 

@@ -7,6 +7,8 @@ import { Input } from '@/components/ui/input'
 import { readingProgress, type ProgressEntry, type ProgressSession } from '@/lib/reading/progress'
 import type { PageCountResult } from '@/lib/metadata/page-counts'
 import { useBookFormState } from './book-surface-state'
+import { readingState } from '@/lib/reading/lifecycle'
+import { ReflectionSection } from './reading-reflection'
 
 const localTime = (date = new Date()) => new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16)
 const displayTime = (value: string) => new Date(value).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })
@@ -31,6 +33,7 @@ export function ReadingTracker({ bookId, status, onChanged }: { bookId: string; 
   const [time, setTime] = useState(localTime)
   const [note, setNote] = useState('')
   const [finish, setFinish] = useState(false)
+  const [stateReason, setStateReason] = useState('')
   const pending = useRef({ signature: '', id: '' })
   const totalTouched = useRef(false)
   const pageSettings = useRef<HTMLDetailsElement>(null)
@@ -46,10 +49,11 @@ export function ReadingTracker({ bookId, status, onChanged }: { bookId: string; 
   const [editionOffset, setEditionOffset] = useState(0)
   const pageResultKey = useRef('')
   const initialBaseline = useRef(status === 'READING' ? '' : '0')
-  useBookFormState(!loading && (showForm || newRead || (session ? total !== (session.totalPages?.toString() ?? '') || baseline !== String(session.baselinePage) : totalTouched.current || baseline !== initialBaseline.current)), busy)
+  useBookFormState(!loading && (stateReason !== '' || showForm || newRead || (session ? total !== (session.totalPages?.toString() ?? '') || baseline !== String(session.baselinePage) : totalTouched.current || baseline !== initialBaseline.current)), busy)
 
   useEffect(() => {
     initialBaseline.current = status === 'READING' ? '' : '0'
+    setStateReason('')
     setShowForm(false); setNewRead(false); setEditing(null); setPage(''); setNote(''); setTime(localTime()); setFinish(false); setUnit(null); setNotice('')
     setBrowseEditions(false); setIsbnSearch(''); setLookupIsbn(null); setEditionOffset(0); pageResultKey.current = ''; pending.current = { signature: '', id: '' }
   }, [bookId])
@@ -131,6 +135,7 @@ export function ReadingTracker({ bookId, status, onChanged }: { bookId: string; 
       if (!response.ok) throw new Error(data.message ?? 'Unable to save reading progress.')
       setSession(data.session); setTotal(data.session.totalPages?.toString() ?? ''); setBaseline(String(data.session.baselinePage)); setShowForm(false); setNewRead(false); setBrowseEditions(false); setEditing(null); setPage(''); setTime(localTime()); setFinish(false); setNote(''); pending.current = { signature: '', id: '' }
       setNotice('Reading log saved.')
+      setStateReason('')
       setEditionOffset(0); setLookupIsbn(null); setIsbnSearch('')
       try { await onChanged() } catch { setNotice('Reading log saved. The library could not refresh; reload it to see the latest summary.') }
     } catch (error) { setError(error instanceof Error ? error.message : 'Unable to save reading progress. Your entry is still in the form.') }
@@ -163,7 +168,13 @@ export function ReadingTracker({ bookId, status, onChanged }: { bookId: string; 
       </div>}
       <p className="text-xs text-gray-500">{progress.lastLog ? `Last update: ${displayTime(progress.lastLog.occurredAt)}` : `Starting point: page ${session.baselinePage} · ${displayTime(session.trackedAt)}`}</p>
       {session.finishedAt && <p className="text-sm text-green-700">Finished {displayTime(session.finishedAt)}</p>}
-      {!session.finishedAt && !showForm && <div className="flex flex-wrap gap-2"><Button size="sm" disabled={busy} onClick={() => beginLog()}>Log progress</Button><Button size="sm" variant="secondary" disabled={busy} onClick={() => beginLog(true)}>Finish book</Button></div>}
+      {session.finishedAt && <ReflectionSection key={session.id} label="Rate or reflect on this read (optional)" bookId={bookId} onSaved={onChanged} />}
+      {!session.finishedAt && <div className="space-y-3">
+        {readingState(session.stateEvents) === 'READING' ? <>
+          {!showForm && <div className="flex flex-wrap gap-2"><Button size="sm" disabled={busy} onClick={() => beginLog()}>Log progress</Button><Button size="sm" variant="secondary" disabled={busy} onClick={() => beginLog(true)}>Finish book</Button></div>}
+          <details><summary className="text-sm cursor-pointer">Pause or stop this read</summary><div className="space-y-3 pt-3"><Input label="Reason (optional, private)" value={stateReason} maxLength={1000} onChange={event => setStateReason(event.target.value)} /><p className="text-xs text-gray-500">Your copy and logged pages are kept. Stopping does not count as finishing.</p><div className="flex gap-2"><Button size="sm" variant="secondary" disabled={busy || showForm} onClick={() => save({ action: 'state', sessionId: session.id, version: session.version, state: 'PAUSED', reason: stateReason })}>Pause reading</Button><Button size="sm" variant="secondary" disabled={busy || showForm} onClick={() => save({ action: 'state', sessionId: session.id, version: session.version, state: 'DNF', reason: stateReason })}>Did not finish</Button></div></div></details>
+        </> : <div className="space-y-2"><p>{readingState(session.stateEvents) === 'PAUSED' ? 'This read is paused.' : 'You stopped this read without finishing.'} Your progress is saved.</p><Button size="sm" disabled={busy} onClick={() => save({ action: 'state', sessionId: session.id, version: session.version, state: 'READING' })}>Resume reading</Button></div>}
+      </div>}
       {showForm && <form className="border rounded-lg p-3 space-y-3" onSubmit={event => { event.preventDefault(); submitLog() }}>
         <div className="grid sm:grid-cols-2 gap-3"><div>{session.totalPages && <label className="block text-sm mb-2">Progress entry <select aria-label="Progress entry unit" value={progressUnit} disabled={busy} onChange={event => { const next = event.target.value as 'pages' | 'percent'; if (page) setPage(String(next === 'percent' ? Number((Number(page) / session.totalPages! * 100).toFixed(6)) : Math.round(Number(page) * session.totalPages! / 100))); setUnit(next); }}><option value="pages">Pages</option><option value="percent">Percentage</option></select></label>}<Input label={progressUnit === 'percent' && session.totalPages ? 'Percent read' : 'Stopped on page'} type="number" required step={progressUnit === 'percent' && session.totalPages ? 'any' : 1} min={progressUnit === 'percent' && session.totalPages ? Number((session.baselinePage / session.totalPages * 100).toFixed(6)) : session.baselinePage} max={progressUnit === 'percent' && session.totalPages ? 100 : session.totalPages ?? 1000000} value={page} onChange={event => setPage(event.target.value)} />{progressUnit === 'percent' && session.totalPages && <p className="text-xs text-gray-500">Saved as page {Math.round(Number(page) * session.totalPages / 100)} of {session.totalPages}.</p>}</div><Input label="Time stopped" type="datetime-local" required value={time} onChange={event => setTime(event.target.value)} /></div>
         <Input label="Reading note (optional)" maxLength={2000} value={note} onChange={event => setNote(event.target.value)} />
@@ -171,6 +182,7 @@ export function ReadingTracker({ bookId, status, onChanged }: { bookId: string; 
         <div className="flex gap-2"><Button size="sm" disabled={busy} type="submit">{editing ? 'Save correction' : finish ? 'Save completion' : 'Save progress'}</Button><Button type="button" size="sm" variant="secondary" disabled={busy} onClick={() => { setShowForm(false); setEditing(null) }}>Cancel</Button></div>
       </form>}
       <details className="text-sm"><summary className="cursor-pointer font-medium">Reading history ({session.logs.length} entries)</summary>
+        {!!session.stateEvents?.length && <ul className="text-sm space-y-1 mt-3">{session.stateEvents.map((event, index) => <li key={index}>{event.state === 'PAUSED' ? 'Paused' : event.state === 'DNF' ? 'Stopped without finishing' : 'Resumed'} · {displayTime(event.occurredAt)}{event.reason && <p className="text-gray-500 break-words">{event.reason}</p>}</li>)}</ul>}
         {!session.logs.length && <p className="text-gray-500 mt-2">Your starting page is a baseline. Log your next stopping point to begin recording pages.</p>}
         <ol className="mt-3 space-y-3 max-h-72 overflow-y-auto">{[...session.logs].reverse().slice(0, 30).map(entry => <li key={entry.id} className="border-b pb-2"><div>Page {entry.page} · {displayTime(entry.occurredAt)}{entry.isCompletion && ' · Finished'}</div>{entry.note && <p className="text-gray-500 break-words">{entry.note}</p>}<div className="flex flex-wrap gap-3 mt-1"><button disabled={busy} className="text-blue-600" onClick={() => beginLog(false, entry)}>Correct entry</button><button disabled={busy} className="text-red-600" onClick={() => save({ action: 'delete', sessionId: session.id, version: session.version, entryId: entry.id })}>{entry.isCompletion ? 'Remove completion and reopen book' : 'Remove entry'}</button></div></li>)}</ol>
         {session.logs.length > 30 && <p>Showing the latest 30 entries. All entries are retained.</p>}

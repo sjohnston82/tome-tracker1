@@ -7,7 +7,7 @@ export const FIELDS = [
 export type Field = typeof FIELDS[number][0];
 export type Mapping = Record<Field, number | null>;
 export type WorkbookData = { fileName: string; hash: string; notes: string[]; sheets: { name: string; rows: string[][] }[] };
-export const STATUSES = ['UNKNOWN', 'UNREAD', 'READING', 'READ'] as const;
+export const STATUSES = ['UNKNOWN', 'UNREAD', 'READING', 'READ', 'PAUSED', 'DNF'] as const;
 export const rowSchema = z.object({ row: z.number().int().min(1).max(10001), title: z.string().max(500), authorName: z.string().max(250), isbn: z.string().max(80), readingStatus: z.string().max(100), publicationYear: z.string().max(100), publisher: z.string().max(250), seriesName: z.string().max(250), seriesNumber: z.string().max(100), owned: z.string().max(50), skip: z.boolean().default(false), match: z.string().uuid().nullable().default(null), createSeparate: z.boolean().default(false) }).strict();
 export const draftSchema = z.object({ fileName: z.string().trim().min(1).max(250), hash: z.string().regex(/^[a-f0-9]{64}$/), sheet: z.string().max(250), rows: z.array(rowSchema).min(1).max(5000) }).strict().superRefine((value, ctx) => { if (new Set(value.rows.map(row => row.row)).size !== value.rows.length) ctx.addIssue({ code: 'custom', message: 'Duplicate source row numbers' }); });
 export type Draft = z.infer<typeof draftSchema>;
@@ -43,7 +43,7 @@ export function normalizedExcelRow(row: DraftRow) {
   const isbn13 = compact ? normalizeToIsbn13(compact) : null;
   if (compact && !isbn13) issues.push('ISBN is invalid or lost digits in Excel. Correct it or clear it.');
   const statusKey = row.readingStatus.trim().toLowerCase().replace(/[_-]+/g, ' ').replace(/\s+/g, ' ');
-  const statuses: Record<string, typeof STATUSES[number]> = { read: 'READ', finished: 'READ', completed: 'READ', unread: 'UNREAD', 'to read': 'UNREAD', 'currently reading': 'READING', reading: 'READING', unknown: 'UNKNOWN', 'not read': 'UNREAD' };
+  const statuses: Record<string, typeof STATUSES[number]> = { paused: 'PAUSED', dnf: 'DNF', 'did not finish': 'DNF', read: 'READ', finished: 'READ', completed: 'READ', unread: 'UNREAD', 'to read': 'UNREAD', 'currently reading': 'READING', reading: 'READING', unknown: 'UNKNOWN', 'not read': 'UNREAD' };
   const readingStatus = statuses[statusKey];
   if (!readingStatus) issues.push('Choose Read, Unread, Currently reading or Unknown.');
   const yearText = row.publicationYear.trim();

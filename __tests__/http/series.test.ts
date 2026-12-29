@@ -4,7 +4,7 @@ import { prisma } from '@/lib/db'
 import { createToken } from '@/lib/auth/jwt'
 import { collectionFixture } from '../fixtures/collection'
 
-if (process.env.RUN_DATABASE_TESTS !== 'true' || !process.env.DATABASE_URL || new URL(process.env.DATABASE_URL).hostname !== 'localhost') throw new Error('HTTP tests require an explicitly enabled disposable localhost database')
+if (process.env.RUN_DATABASE_TESTS !== 'true' || !process.env.DATABASE_URL || !['localhost', '127.0.0.1'].includes(new URL(process.env.DATABASE_URL).hostname)) throw new Error('HTTP tests require an explicitly enabled disposable localhost database')
 
 describe('series HTTP flow with actual signed sessions', () => {
   let owner: string

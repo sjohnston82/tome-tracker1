@@ -27,7 +27,7 @@ describe('Goodreads file upload over HTTP', () => {
     expect(report.summary).toMatchObject({ library: 3, wishlist: 1, skipped: 1 });
     expect(await prisma.book.count({ where: { userId: owner } })).toBe(0); expect(await prisma.wishlistItem.count({ where: { userId: owner } })).toBe(0);
     expect((await call({ mode: 'apply', token: report.token }, otherCookie)).status).toBe(409);
-    const applied = await call({ mode: 'apply', token: report.token }); expect(applied.status).toBe(200); expect(await applied.json()).toMatchObject({ applied: true, actualStatuses: { READ: 1, READING: 1, UNREAD: 0, UNKNOWN: 1 } });
+    const applied = await call({ mode: 'apply', token: report.token }); expect(applied.status).toBe(200); expect(await applied.json()).toMatchObject({ applied: true, actualStatuses: { PAUSED: 0, DNF: 1, READ: 1, READING: 1, UNREAD: 0, UNKNOWN: 0 } });
     expect((await call({ mode: 'apply', token: report.token })).status).toBe(200);
     expect(await prisma.book.count({ where: { userId: owner } })).toBe(3); expect(await prisma.wishlistItem.count({ where: { userId: owner } })).toBe(1);
     expect(await prisma.book.count({ where: { userId: other } })).toBe(0);

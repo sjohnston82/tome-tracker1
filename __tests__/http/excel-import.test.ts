@@ -4,7 +4,7 @@ import { prisma } from '@/lib/db';
 import { createToken } from '@/lib/auth/jwt';
 import { excelFixture } from '../fixtures/excel';
 import { suggestExcelMapping, mapExcelRows } from '@/lib/import/excel/model';
-if (process.env.RUN_DATABASE_TESTS !== 'true' || !process.env.DATABASE_URL || new URL(process.env.DATABASE_URL).hostname !== 'localhost') throw new Error('Excel HTTP tests require a disposable localhost database');
+if (process.env.RUN_DATABASE_TESTS !== 'true' || !process.env.DATABASE_URL || !['localhost', '127.0.0.1'].includes(new URL(process.env.DATABASE_URL).hostname)) throw new Error('Excel HTTP tests require a disposable localhost database');
 let owner: string, other: string, cookie: string, otherCookie: string;
 beforeAll(async () => {
   const a = await prisma.user.create({ data: { email: `excel-http-${crypto.randomUUID()}@example.test`, passwordHash: 'test-only' } }); owner = a.id;

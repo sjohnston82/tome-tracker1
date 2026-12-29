@@ -6,7 +6,7 @@ import { useCacheOwner } from '@/lib/offline/owner';
 import type { GoodreadsDraft, GoodreadsRow } from '@/lib/import/goodreads/model';
 import type { GoodreadsReport } from '@/lib/import/goodreads/plan';
 
-const statusNames: Record<string, string> = { READ: 'Read', UNREAD: 'Unread', READING: 'Currently reading', UNKNOWN: 'Unknown' };
+const statusNames: Record<string, string> = { READ: 'Read', UNREAD: 'Unread', READING: 'Currently reading', PAUSED: 'Paused', DNF: 'Did not finish', UNKNOWN: 'Unknown' };
 async function responseData(response: Response) {
   const data = await response.json().catch(() => { throw new Error('The response could not be read. Preview again to check what is saved.'); });
   if (!response.ok) throw new Error(data.message || 'The Goodreads import could not be completed.');

@@ -21,7 +21,7 @@ describe('Goodreads transactional imports', () => {
     expect(report.summary).toMatchObject({ library: 5, wishlist: 1, duplicates: 2, skipped: 1, review: 0 });
     expect(await prisma.book.count({ where: { userId: owner } })).toBe(0);
     const applied = await applyGoodreads(owner, report.token);
-    expect(applied.actualStatuses).toEqual({ READ: 2, UNREAD: 1, READING: 1, UNKNOWN: 1 });
+    expect(applied.actualStatuses).toEqual({ PAUSED: 0, DNF: 1, READ: 2, UNREAD: 1, READING: 1, UNKNOWN: 0 });
     expect(await prisma.book.count({ where: { userId: owner } })).toBe(5);
     expect(await prisma.wishlistItem.count({ where: { userId: owner } })).toBe(1);
     expect(await prisma.readingSession.count({ where: { book: { userId: owner } } })).toBe(0);
@@ -35,7 +35,7 @@ describe('Goodreads transactional imports', () => {
     const report = await previewGoodreads(owner, await draft());
     expect(await prisma.book.count({ where: { userId: owner } })).toBe(0); expect(await prisma.wishlistItem.count({ where: { userId: owner } })).toBe(0);
     const [a, b] = await Promise.all([applyGoodreads(owner, report.token), applyGoodreads(owner, report.token)]);
-    expect(a).toEqual(b); expect(a.actualStatuses).toEqual({ READ: 1, UNREAD: 0, READING: 1, UNKNOWN: 1 });
+    expect(a).toEqual(b); expect(a.actualStatuses).toEqual({ PAUSED: 0, DNF: 1, READ: 1, UNREAD: 0, READING: 1, UNKNOWN: 0 });
     const books = await prisma.book.findMany({ where: { userId: owner }, include: { readingSessions: true } });
     expect(books).toHaveLength(3); expect(books.every(book => book.readingSessions.length === 0)).toBe(true);
     expect(books.find(book => book.title === 'First Book')).toMatchObject({ isbn13: '9780553579901', publicationYear: 1952, seriesName: 'A Series', seriesNumber: 0, readingStatus: 'READ' });

@@ -10,7 +10,7 @@ export const personalDetails = {
   loanedTo: optionalText(200),
   loanedAt: z.iso.date().nullable(),
 };
-export const libraryPatchSchema = z.object({ ...personalDetails, readingStatus: z.enum(['READ', 'UNREAD', 'READING', 'UNKNOWN']), tags: z.array(z.string().trim().min(1).max(50)).max(20) }).partial().strict().refine(value => Object.keys(value).length > 0, 'Choose at least one field to change.');
+export const libraryPatchSchema = z.object({ ...personalDetails, readingStatus: z.enum(['READ', 'UNREAD', 'READING', 'UNKNOWN', 'PAUSED', 'DNF']), tags: z.array(z.string().trim().min(1).max(50)).max(20) }).partial().strict().refine(value => Object.keys(value).length > 0, 'Choose at least one field to change.');
 export function libraryPatchData(input: z.infer<typeof libraryPatchSchema>) {
   return { ...input, ...('loanedAt' in input ? { loanedAt: input.loanedAt ? new Date(`${input.loanedAt}T00:00:00.000Z`) : null } : {}), ...(input.loanedTo === null || input.loanedTo === '' ? { loanedTo: null, loanedAt: null } : {}) };
 }

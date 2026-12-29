@@ -9,7 +9,7 @@ export function planExcelImport(draft: Draft, books: ExistingExcelBook[], ledger
   const identities = new Map<string, { row: number; isbn: string | null }>();
   const isbns = new Map<string, { row: number; identity: string }>();
   const seen = new Map<string, { row: number; status: string; year: number | null }>(), claimed = new Map<string, { row: number; status: string }>();
-  const summary: ExcelReport['summary'] = { sourceRows: draft.rows.length, add: 0, reuse: 0, skipped: 0, duplicates: 0, review: 0, expectedStatuses: { READ: 0, UNREAD: 0, READING: 0, UNKNOWN: 0 } };
+  const summary: ExcelReport['summary'] = { sourceRows: draft.rows.length, add: 0, reuse: 0, skipped: 0, duplicates: 0, review: 0, expectedStatuses: { PAUSED: 0, DNF: 0, READ: 0, UNREAD: 0, READING: 0, UNKNOWN: 0 } };
   const actions = draft.rows.map(source => {
     const value = normalizedExcelRow(source), key = excelKey(value);
     const result: ExcelReportRow = { row: source.row, action: 'review', messages: [], candidates: [] };

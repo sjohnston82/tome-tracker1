@@ -10,6 +10,7 @@ import { BookEditDialog } from './book-edit-dialog';
 import { CopyDetails } from './copy-details';
 import { CoverPicker } from './cover-picker';
 import { ReadingTracker } from './reading-tracker';
+import { ReflectionSection } from './reading-reflection';
 
 export function BookDetailsDialog({ bookId, initialEdit = false, onClose, onChanged, fallbackFocus }: { bookId: string; initialEdit?: boolean; onClose: () => void; onChanged: () => void | Promise<void>; fallbackFocus?: () => void }) {
   const { book, loading, error, deleteBook, refresh } = useBook(bookId);
@@ -42,10 +43,11 @@ export function BookDetailsDialog({ bookId, initialEdit = false, onClose, onChan
       <div hidden={editing}>
         {loading ? <p role="status">Loading book details…</p> : !book ? <div className="space-y-3"><p role="alert">{error || 'This book could not be loaded.'}</p><Button type="button" variant="secondary" onClick={() => void refresh()}>Retry loading details</Button></div> : <>
           {(error || actionError) && <p role="alert" className="text-sm text-red-700 mb-4">{actionError || error}</p>}
-          <div className="book-details-summary"><BookCover url={book.coverUrl} title={book.title} retry /><div><h3 ref={heading} tabIndex={-1}>{book.title}</h3><p className="book-details-author">{book.author.name}</p>{book.seriesName && <p className="book-details-series">{book.seriesName}{book.seriesNumber != null ? ` #${book.seriesNumber}` : ''}</p>}<p className="book-details-status">{{ READ: 'Read', UNREAD: 'Unread', READING: 'Currently reading', UNKNOWN: 'Unknown' }[book.readingStatus as string] ?? 'Unknown'}</p><Button type="button" size="sm" variant="secondary" disabled={dirty || busy} onClick={() => setEditing(true)}>Edit details</Button></div></div>
+          <div className="book-details-summary"><BookCover url={book.coverUrl} title={book.title} retry /><div><h3 ref={heading} tabIndex={-1}>{book.title}</h3><p className="book-details-author">{book.author.name}</p>{book.seriesName && <p className="book-details-series">{book.seriesName}{book.seriesNumber != null ? ` #${book.seriesNumber}` : ''}</p>}<p className="book-details-status">{{ READ: 'Read', UNREAD: 'Unread', READING: 'Currently reading', PAUSED: 'Paused', DNF: 'Did not finish', UNKNOWN: 'Unknown' }[book.readingStatus as string] ?? 'Unknown'}</p><Button type="button" size="sm" variant="secondary" disabled={dirty || busy} onClick={() => setEditing(true)}>Edit details</Button></div></div>
           {(dirty || busy) && <p role="status" className="text-sm mb-4">Save or cancel your current changes before editing other book details.</p>}
           <details className="book-details-section" open={readingOpen ?? book.readingStatus === 'READING'} onToggle={event => setReadingOpen(event.currentTarget.open)}><summary>Reading progress &amp; history</summary><div className="book-details-section-content"><ReadingTracker key={book.id} bookId={book.id} status={book.readingStatus ?? 'UNKNOWN'} onChanged={changed} /></div></details>
           <details className="book-details-section"><summary>Your copy &amp; lending</summary><CopyDetails key={book.id} book={book} onSaved={changed} /></details>
+          <ReflectionSection className="book-details-section" bookId={book.id} onSaved={changed} />
           <details className="book-details-section"><summary>Book information</summary><dl className="book-details-metadata">
             {book.isbn13 && <><dt>ISBN</dt><dd>{book.isbn13}</dd></>}{book.publisher && <><dt>Publisher</dt><dd>{book.publisher}</dd></>}{book.publicationYear && <><dt>Publication year</dt><dd>{book.publicationYear}</dd></>}{!!book.tags?.length && <><dt>Tags</dt><dd>{book.tags.join(', ')}</dd></>}{!!book.genres?.length && <><dt>Genres</dt><dd>{book.genres.join(', ')}</dd></>}{book.source && <><dt>Added via</dt><dd className="capitalize">{book.source.toLowerCase()}</dd></>}
           </dl></details>

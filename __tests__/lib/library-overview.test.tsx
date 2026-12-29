@@ -13,6 +13,13 @@ const props = { authors: [{ name: 'A Writer', books: [
 ] }], authorCount: 1, showCurrentlyReading: true, onChanged: vi.fn() };
 
 describe('compact library overview', () => {
+  it('keeps paused and DNF copies in ownership totals without counting them as completed', () => {
+    render(<LibraryOverview {...props} authors={[{ name: 'Writer', books: [{ id: 'p', title: 'Paused book', readingStatus: 'PAUSED' }, { id: 'd', title: 'Stopped book', readingStatus: 'DNF' }] }]} />)
+    fireEvent.click(screen.getByRole('tab', { name: 'Collection stats' }))
+    expect(screen.getByText('0 of 2 books read')).toBeDefined()
+    expect(screen.getByText('Paused').nextElementSibling?.textContent).toBe('1')
+    expect(screen.getByText('Did not finish').nextElementSibling?.textContent).toBe('1')
+  })
   it('starts expanded, exposes one accessible panel, and retains an unfinished reading entry after switching and collapsing', () => {
     render(<LibraryOverview {...props} />);
     const note = screen.getByRole('textbox', { name: 'Reading note' });

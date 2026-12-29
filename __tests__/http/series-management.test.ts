@@ -3,7 +3,7 @@ import { beforeEach, afterEach, afterAll, describe, expect, it } from 'vitest'
 import { prisma } from '@/lib/db'
 import { createToken } from '@/lib/auth/jwt'
 const url = process.env.DATABASE_URL
-if (process.env.RUN_DATABASE_TESTS !== 'true' || !url || new URL(url).hostname !== 'localhost') throw new Error('Series HTTP tests require an enabled disposable localhost database')
+if (process.env.RUN_DATABASE_TESTS !== 'true' || !url || !['localhost', '127.0.0.1'].includes(new URL(url).hostname)) throw new Error('Series HTTP tests require an enabled disposable localhost database')
 let owner: string, other: string, cookie: string, otherCookie: string
 beforeEach(async () => {
   const user = await prisma.user.create({ data: { email: `merge-http-${crypto.randomUUID()}@example.test`, passwordHash: 'test-only' } }); owner = user.id

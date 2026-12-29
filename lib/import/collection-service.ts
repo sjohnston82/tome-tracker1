@@ -91,7 +91,7 @@ export async function applyCollectionImport(userId: string, input: unknown) {
     }
     const imported = await tx.book.findMany({ where: { userId, importKey: { in: manifest.books.map(b => b.sourceKey) } }, select: { id: true, readingStatus: true } })
     if (imported.length !== manifest.expected.owned) throw new Error('Imported physical count did not reconcile')
-    const actualStatuses = { UNKNOWN: 0, UNREAD: 0, READING: 0, READ: 0 }
+    const actualStatuses = { PAUSED: 0, DNF: 0, UNKNOWN: 0, UNREAD: 0, READING: 0, READ: 0 }
     for (const book of imported) actualStatuses[book.readingStatus]++
     const reconciled = Object.keys(actualStatuses).every(k => actualStatuses[k as keyof typeof actualStatuses] === manifest.expected.statuses[k as keyof typeof actualStatuses])
     const previous = await tx.collectionImport.findMany({ where: { userId, dataset: { in: ['tome-collection', PREVIEW_DATASET] } } })

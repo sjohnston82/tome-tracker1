@@ -7,6 +7,7 @@ import { CoverPicker } from '@/components/library/cover-picker';
 import { BookCover } from '@/components/library/book-cover';
 import { CopyDetails } from '@/components/library/copy-details';
 import { ReadingTracker } from '@/components/library/reading-tracker';
+import { ReflectionSection } from '@/components/library/reading-reflection';
 import { BookEditDialog } from '@/components/library/book-edit-dialog';
 
 export default function BookDetailPage() {
@@ -25,13 +26,14 @@ export default function BookDetailPage() {
       <div className="flex gap-6 mb-6"><BookCover url={book.coverUrl} title={book.title} retry /><div><h1 className="text-2xl font-bold">{book.title}</h1><p className="text-lg text-gray-600">by {book.author.name}</p>{book.seriesName && <p className="text-sm text-gray-500 mt-2">📚 {book.seriesName}{book.seriesNumber != null ? ` #${book.seriesNumber}` : ''}</p>}<Button size="sm" variant="secondary" className="mt-3" onClick={() => setEditing(true)}>Edit details</Button></div></div>
       <CoverPicker book={book} onSaved={refresh} />
       <CopyDetails key={book.id} book={book} onSaved={refresh} />
+      <ReflectionSection key={`reflection:${book.id}`} bookId={book.id} className="mb-5 border rounded-xl p-4" onSaved={refresh} />
       <div className="border rounded-xl p-4 mb-5 space-y-3"><h2 className="font-semibold text-lg">Reading log</h2><ReadingTracker bookId={book.id} status={book.readingStatus ?? 'UNKNOWN'} onChanged={refresh} /></div>
       <label className="block text-sm mb-5">Reading status<select aria-label="Reading status" className="block border rounded-lg px-3 py-2 mt-2 bg-white dark:bg-gray-900" value={book.readingStatus ?? 'UNKNOWN'} disabled={saving} onChange={async event => {
         setSaving(true);
         try { const result = await updateBook({ readingStatus: event.target.value }); if (!result.success) window.alert('Unable to update reading status. Please try again.'); }
         catch { window.alert('Unable to update reading status. Please try again.'); }
         finally { setSaving(false); }
-      }}><option value="UNKNOWN">Unknown</option><option value="UNREAD">Unread</option><option value="READING">Currently reading</option><option value="READ">Read</option></select></label>
+      }}><option value="UNKNOWN">Unknown</option><option value="UNREAD">Unread</option><option value="READING">Currently reading</option><option value="PAUSED">Paused</option><option value="DNF">Did not finish</option><option value="READ">Read</option></select></label>
       <dl className="grid grid-cols-2 gap-4 text-sm">{book.isbn13 && <><dt className="text-gray-500">ISBN-13</dt><dd className="font-mono">{book.isbn13}</dd></>}{book.publisher && <><dt className="text-gray-500">Publisher</dt><dd>{book.publisher}</dd></>}{book.publicationYear && <><dt className="text-gray-500">Year</dt><dd>{book.publicationYear}</dd></>}<dt className="text-gray-500">Source</dt><dd className="capitalize">{book.source.toLowerCase()}</dd></dl>
       <div className="mt-6 pt-4 border-t flex gap-3"><Button onClick={() => setEditing(true)}>Edit</Button><Button variant="danger" onClick={() => setConfirmDelete(true)}>Delete</Button></div>
     </div>

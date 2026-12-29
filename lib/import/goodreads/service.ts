@@ -34,7 +34,7 @@ export async function applyGoodreads(userId: string, token: string) {
     if (version !== goodreadsVersion(books, wishes, links)) throw new ExcelImportError('Your library or wishlist changed after preview. Preview again before importing.', 409);
     const plan = planGoodreads(draft, books, wishes, links);
     if (!plan.ready) throw new ExcelImportError('Correct or skip the rows needing review, then preview again.', 409);
-    const ids = new Map<number, string>(), actualStatuses: Record<string, number> = { READ: 0, UNREAD: 0, READING: 0, UNKNOWN: 0 };
+    const ids = new Map<number, string>(), actualStatuses: Record<string, number> = { PAUSED: 0, DNF: 0, READ: 0, UNREAD: 0, READING: 0, UNKNOWN: 0 };
     for (const action of plan.physical.actions) {
       if (!['add', 'reuse'].includes(action.result.action)) continue;
       let id = action.existingId;

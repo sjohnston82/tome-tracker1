@@ -13,7 +13,7 @@ export type Target = { kind: 'book' | 'work' | 'entry' | 'import'; id: string; f
 export type BuiltItem = ReviewItem & { target: Target };
 const digest = (value: unknown) => createHash('sha256').update(JSON.stringify(value)).digest('hex');
 const show = (value: unknown) => value === null || value === undefined ? 'Unknown' : String(value);
-const status = (value: string) => ({ READ: 'Read', UNREAD: 'Unread', READING: 'Currently reading', UNKNOWN: 'Unknown' }[value] ?? value);
+const status = (value: string) => ({ READ: 'Read', UNREAD: 'Unread', READING: 'Currently reading', PAUSED: 'Paused', DNF: 'Did not finish', UNKNOWN: 'Unknown' }[value] ?? value);
 export function buildReviewQueue(snapshot: ReviewSnapshot): Omit<ReviewQueue, 'items'> & { items: BuiltItem[] } {
   const items: BuiltItem[] = [];
   const importNotes: ImportNote[] = [];

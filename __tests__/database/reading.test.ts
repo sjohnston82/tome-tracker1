@@ -61,4 +61,25 @@ describe('reading log persistence and security', () => {
     expect(outcomes.filter(result => result.status === 'fulfilled')).toHaveLength(1)
     expect(await prisma.readingSession.count({ where: { bookId: novel.id } })).toBe(1)
   })
+  it('pauses, resumes and stops without losing pages, with version and ownership protection', async () => {
+    const novel = await book('UNREAD')
+    let { session } = await write(novel.id, { action: 'start', totalPages: 200 })
+    session = (await write(novel.id, { action: 'log', sessionId: session.id, version: session.version, requestId: crypto.randomUUID(), page: 40, occurredAt: new Date().toISOString() })).session
+    const pause = { action: 'state', sessionId: session.id, version: session.version, state: 'PAUSED', reason: 'Taking a break' }
+    await expect(write(novel.id, pause, other)).rejects.toThrow('Book not found')
+    session = (await write(novel.id, pause)).session
+    await expect(write(novel.id, pause)).rejects.toThrow('changed elsewhere')
+    expect((await prisma.book.findUniqueOrThrow({ where: { id: novel.id } })).readingStatus).toBe('PAUSED')
+    await expect(write(novel.id, { action: 'log', sessionId: session.id, version: session.version, requestId: crypto.randomUUID(), page: 50, occurredAt: new Date().toISOString() })).rejects.toThrow('Resume')
+    session = (await write(novel.id, { action: 'state', sessionId: session.id, version: session.version, state: 'READING' })).session
+    session = (await write(novel.id, { action: 'state', sessionId: session.id, version: session.version, state: 'DNF', reason: 'Not for me' })).session
+    expect(session.finishedAt).toBeNull()
+    expect(session.logs).toHaveLength(1)
+    expect(readingProgress(JSON.parse(JSON.stringify(session))).pagesLogged).toBe(40)
+    expect(session.stateEvents).toHaveLength(3)
+    expect((await prisma.book.findUniqueOrThrow({ where: { id: novel.id } })).readingStatus).toBe('DNF')
+    session = (await write(novel.id, { action: 'state', sessionId: session.id, version: session.version, state: 'READING' })).session
+    session = (await write(novel.id, { action: 'log', sessionId: session.id, version: session.version, requestId: crypto.randomUUID(), page: 200, occurredAt: new Date().toISOString(), finish: true })).session
+    await expect(write(novel.id, { action: 'state', sessionId: session.id, version: session.version, state: 'DNF' })).rejects.toThrow('completed read')
+  })
 })

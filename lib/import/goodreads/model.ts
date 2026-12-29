@@ -21,7 +21,7 @@ export async function parseGoodreads(text: string, fileName: string): Promise<Go
     const get = (key: string) => (raw[columns.get(key) ?? ''] ?? '').trim();
     const title = extractSeriesFromTitle(get('title'));
     const shelf = get('exclusive shelf').toLowerCase();
-    const status: Record<string, string> = { read: 'READ', 'currently-reading': 'READING', 'to-read': 'UNREAD' };
+    const status: Record<string, string> = { read: 'READ', 'currently-reading': 'READING', 'to-read': 'UNREAD', dnf: 'DNF', 'did-not-finish': 'DNF', paused: 'PAUSED' };
     const copies = get('owned copies'), owned = /^\d+$/.test(copies) && Number(copies) > 0;
     const notes = [];
     if (!status[shelf]) notes.push(`“${shelf || 'Blank shelf'}” is not a supported reading status; imported as Unknown unless you change it.`);

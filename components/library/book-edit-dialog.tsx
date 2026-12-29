@@ -68,7 +68,7 @@ export function BookEditDialog({ bookId, onClose, onSaved, embedded = false }: {
       <fieldset disabled={saving} className="space-y-4">
         <Input autoFocus label="Title" required maxLength={500} value={form.title} onChange={event => change('title', event.target.value)} />
         <Input label="Author" required maxLength={200} value={form.authorName} onChange={event => change('authorName', event.target.value)} />
-        <label className="manual-status">Reading status<select value={form.readingStatus} onChange={event => change('readingStatus', event.target.value)}><option value="UNKNOWN">Unknown</option><option value="UNREAD">Unread</option><option value="READING">Currently reading</option><option value="READ">Read</option></select></label>
+        <label className="manual-status">Reading status<select value={form.readingStatus} onChange={event => change('readingStatus', event.target.value)}><option value="UNKNOWN">Unknown</option><option value="UNREAD">Unread</option><option value="READING">Currently reading</option><option value="PAUSED">Paused</option><option value="DNF">Did not finish</option><option value="READ">Read</option></select></label>
         <Input label="Shelf location" placeholder="Living room → Shelf 3" maxLength={200} value={form.shelfLocation} onChange={event => change('shelfLocation', event.target.value)} />
         <details className="manual-more"><summary>More details</summary><div className="manual-details-grid">
           <Input label="ISBN" value={form.isbn13} onChange={event => change('isbn13', event.target.value)} />

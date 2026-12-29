@@ -14,8 +14,8 @@ describe('full library backup round trip', () => {
     const missing = await prisma.work.create({ data: { userId: source, title: 'Missing novella', authorName: author.name } });
     const series = await prisma.series.create({ data: { userId: source, name: 'My Series', entries: { create: [{ workId: owned.id, position: '1.000', isConfirmed: true }, { workId: missing.id, position: '1.500', entryType: 'NOVELLA' }] } } });
     await prisma.series.create({ data: { userId: source, name: 'Overlapping Series', entries: { create: { workId: owned.id, position: '0.500' } } } });
-    const book = await prisma.book.create({ data: { userId: source, authorId: author.id, workId: owned.id, title: 'Corrected physical omnibus', publicationYear: 2005, coverLocked: true, coverUrl: 'https://covers.openlibrary.org/b/id/123-L.jpg', readingStatus: 'READING', source: 'IMPORT', importKey: 'book-1', contents: { create: [{ workId: owned.id }, { workId: missing.id }] } } });
-    await prisma.readingSession.create({ data: { bookId: book.id, baselinePage: 224, totalPages: 608, logs: { create: { requestId: 'preserved-request', page: 250, occurredAt: new Date('2026-11-19T15:48:00Z'), note: 'Private reading note' } } } });
+    const book = await prisma.book.create({ data: { userId: source, authorId: author.id, workId: owned.id, title: 'Corrected physical omnibus', publicationYear: 2005, coverLocked: true, coverUrl: 'https://covers.openlibrary.org/b/id/123-L.jpg', readingStatus: 'PAUSED', source: 'IMPORT', importKey: 'book-1', contents: { create: [{ workId: owned.id }, { workId: missing.id }] } } });
+    await prisma.readingSession.create({ data: { bookId: book.id, baselinePage: 224, totalPages: 608, stateEvents: [{ state: 'PAUSED', occurredAt: '2026-11-19T15:50:00.000Z', reason: 'Private break' }], logs: { create: { requestId: 'preserved-request', page: 250, occurredAt: new Date('2026-11-19T15:48:00Z'), note: 'Private reading note' } } } });
     await prisma.collectionImport.create({ data: { userId: source, dataset: 'source', manifest: { source: 'Excel' }, report: { review: ['Conflict remains for review'] } } });
     expect(series.id).toBeTruthy();
   });
@@ -26,9 +26,9 @@ describe('full library backup round trip', () => {
     await restoreBackup(target, backup);
     const restored = await exportBackup(target);
     expect(restored.books).toHaveLength(1); expect(restored.works).toHaveLength(2); expect(restored.entries).toHaveLength(3); expect(restored.contents).toHaveLength(2);
-    expect(restored.books[0]).toMatchObject({ title: 'Corrected physical omnibus', publicationYear: 2005, coverLocked: true, readingStatus: 'READING', importKey: 'book-1' });
+    expect(restored.books[0]).toMatchObject({ title: 'Corrected physical omnibus', publicationYear: 2005, coverLocked: true, readingStatus: 'PAUSED', importKey: 'book-1' });
     expect(restored.books[0].id).not.toBe(backup.books[0].id);
-    expect(restored.sessions[0]).toMatchObject({ baselinePage: 224, totalPages: 608 });
+    expect(restored.sessions[0]).toMatchObject({ baselinePage: 224, totalPages: 608, stateEvents: [{ state: 'PAUSED', occurredAt: '2026-11-19T15:50:00.000Z', reason: 'Private break' }] });
     expect(restored.logs[0]).toMatchObject({ requestId: 'preserved-request', page: 250, note: 'Private reading note', sessionId: restored.sessions[0].id });
     expect(restored.entries.map(e => e.position).sort()).toEqual(backup.entries.map(e => e.position).sort());
     expect(restored.imports[0].report).toEqual(backup.imports[0].report);

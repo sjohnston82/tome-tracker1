@@ -24,7 +24,7 @@ export interface BookSummary {
   coverLocked: boolean
   seriesName: string | null
   seriesNumber: number | null
-  readingStatus: 'UNKNOWN' | 'UNREAD' | 'READING' | 'READ'
+  readingStatus: 'UNKNOWN' | 'UNREAD' | 'READING' | 'READ' | 'PAUSED' | 'DNF'
   shelfLocation?: string | null
   loanedTo?: string | null
   loanedAt?: string | null

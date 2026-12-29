@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { useCacheOwner } from '@/lib/offline/owner';
 import { ExcelImportError, FIELDS, STATUSES, mapExcelRows, normalizedExcelRow, suggestExcelMapping, suggestHeaderRow, type DraftRow, type Mapping, type WorkbookData } from '@/lib/import/excel/model';
 import type { ExcelReport } from '@/lib/import/excel/plan';
-const statusName: Record<string, string> = { READ: 'Read', UNREAD: 'Unread', READING: 'Currently reading', UNKNOWN: 'Unknown' };
+const statusName: Record<string, string> = { READ: 'Read', UNREAD: 'Unread', READING: 'Currently reading', PAUSED: 'Paused', DNF: 'Did not finish', UNKNOWN: 'Unknown' };
 const emptyMapping = () => Object.fromEntries(FIELDS.map(([field]) => [field, null])) as Mapping;
 async function readResponse(response: Response) {
   const data = await response.json().catch(() => { throw new Error(response.status === 413 ? 'The upload is too large. Use a workbook smaller than 4 MB.' : 'The server response could not be read. Please retry.'); });

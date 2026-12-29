@@ -4,7 +4,7 @@ import { useId, useLayoutEffect, useRef, useState, type CSSProperties } from 're
 import { Button } from '@/components/ui/button';
 
 type Filters = { status: string; location: string; availability: string };
-const statuses: Record<string, string> = { READ: 'Read', UNREAD: 'Unread', READING: 'Currently reading', UNKNOWN: 'Unknown' };
+const statuses: Record<string, string> = { READ: 'Read', UNREAD: 'Unread', READING: 'Currently reading', PAUSED: 'Paused', DNF: 'Did not finish', UNKNOWN: 'Unknown' };
 const defaults: Filters = { status: 'all', location: 'all', availability: 'all' };
 
 export function LibraryFilters({ value, locations, onChange }: { value: Filters; locations: string[]; onChange: (changes: Partial<Filters>) => void }) {

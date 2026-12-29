@@ -1,0 +1,3 @@
+ALTER TYPE "ReadingStatus" ADD VALUE IF NOT EXISTS 'PAUSED';
+ALTER TYPE "ReadingStatus" ADD VALUE IF NOT EXISTS 'DNF';
+ALTER TABLE "reading_sessions" ADD COLUMN "state_events" JSONB NOT NULL DEFAULT '[]';

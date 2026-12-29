@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { useCacheOwner } from '@/lib/offline/owner';
 import { useOfflineLibrary } from '@/lib/hooks/useOfflineLibrary';
 import type { ActivityTotals, FinishedRead, ReadingActivity } from '@/lib/reading/activity';
+import { ReadingGoals } from '@/components/library/reading-goals';
 
 const number = (value: number) => value.toLocaleString();
 const quarterNames = ['January–March', 'April–June', 'July–September', 'October–December'];
@@ -61,6 +62,7 @@ export default function ActivityPage() {
         {!!finished.length && <div className="space-y-3"><button type="button" className="text-sm text-blue-700 dark:text-blue-300 underline" aria-expanded={showYearBooks} aria-controls="year-finished-books" onClick={() => setShowYearBooks(value => !value)}>{showYearBooks ? 'Hide' : 'View'} all finished books in {data.year}</button>{showYearBooks && <div id="year-finished-books"><FinishedBooks reads={[...finished].sort((a, b) => b.finishedAt.localeCompare(a.finishedAt))} timeZone={data.timeZone} /></div>}</div>}
         {!data.totals.entries && !data.totals.completedReads && <div className="bg-blue-50 dark:bg-blue-950 rounded-xl p-5 space-y-2"><h3 className="font-semibold">Your {data.year} story starts with a reading log</h3><p className="text-sm">Open an unread or currently reading book and record your next stopping point. Historical Read labels remain separate.</p><Link href="/library" className="text-blue-700 dark:text-blue-300 underline text-sm">Find a book in your library</Link></div>}
       </section>
+      <ReadingGoals key={`${userId}:${data.year}`} activity={data} />
       <section aria-labelledby="monthly-pages-title" className="space-y-4">
         <div><h2 id="monthly-pages-title" className="text-xl font-semibold">Pages by month</h2><p className="text-sm text-gray-500">New pages reached at recorded stopping points · {data.year}. Select a month for details.</p></div>
         <div className="border rounded-xl overflow-hidden divide-y divide-gray-100 dark:divide-gray-800">{data.months.map(item => <button key={item.month} type="button" aria-pressed={month === item.month} aria-label={`${item.label}: ${number(item.pages)} pages logged, ${item.books} books finished`} onClick={() => setMonth(previous => previous === item.month ? null : item.month)} className={`w-full grid grid-cols-[3rem_minmax(0,1fr)_4rem] sm:grid-cols-[6rem_minmax(0,1fr)_5rem] gap-3 items-center text-left px-4 py-2.5 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-600 ${month === item.month ? 'bg-blue-50 dark:bg-blue-950' : 'hover:bg-gray-50 dark:hover:bg-gray-800'}`}>

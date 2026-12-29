@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { CurrentlyReading } from './currently-reading';
 import { Icon } from '@/components/ui/icon';
+import { UpNext } from './up-next';
 
 type Author = { name: string; books: { id: string; title: string; readingStatus?: string; coverUrl?: string | null }[] };
 export function LibraryOverview({ authors, authorCount, showCurrentlyReading, onChanged, onOpenBook }: { authors: Author[]; authorCount: number; showCurrentlyReading: boolean; onChanged: () => Promise<void>; onOpenBook?: (id: string) => void }) {
@@ -13,9 +14,10 @@ export function LibraryOverview({ authors, authorCount, showCurrentlyReading, on
   const viewport = useRef<HTMLDivElement>(null);
   const reading = useRef<HTMLDivElement>(null);
   const statistics = useRef<HTMLDivElement>(null);
+  const nextReads = useRef<HTMLDivElement>(null);
   const scrollingTo = useRef<string | null>(null);
-  const tabs = showCurrentlyReading ? ['reading', 'stats'] : ['stats'];
-  const active = showCurrentlyReading ? selected : 'stats';
+  const tabs = showCurrentlyReading ? ['reading', 'stats', 'queue'] : ['stats', 'queue'];
+  const active = !showCurrentlyReading && selected === 'reading' ? 'stats' : selected;
   const index = tabs.indexOf(active);
   const activeIndex = useRef(index);
   activeIndex.current = index;
@@ -23,11 +25,11 @@ export function LibraryOverview({ authors, authorCount, showCurrentlyReading, on
     const key = book.readingStatus || 'UNKNOWN';
     if (key in counts) counts[key as keyof typeof counts]++;
     return counts;
-  }, { READ: 0, READING: 0, UNREAD: 0, UNKNOWN: 0 });
+  }, { READ: 0, READING: 0, UNREAD: 0, PAUSED: 0, DNF: 0, UNKNOWN: 0 });
   const total = Object.values(counts).reduce((a, b) => a + b, 0);
   useEffect(() => {
     if (!expanded) return;
-    const element = active === 'reading' ? reading.current : statistics.current;
+    const element = active === 'reading' ? reading.current : active === 'stats' ? statistics.current : nextReads.current;
     if (!element) return;
     const measure = () => setHeight(element.getBoundingClientRect().height);
     measure();
@@ -77,7 +79,7 @@ export function LibraryOverview({ authors, authorCount, showCurrentlyReading, on
         {tabs.map((tab, tabIndex) => <button type="button" key={tab} id={`${id}-tab-${tab}`} role="tab" aria-selected={active === tab} aria-controls={`${id}-panel-${tab}`} tabIndex={active === tab ? 0 : -1} onClick={() => select(tab)} onKeyDown={event => {
           const next = event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1 : event.key === 'ArrowRight' ? (tabIndex + 1) % tabs.length : event.key === 'ArrowLeft' ? (tabIndex - 1 + tabs.length) % tabs.length : null;
           if (next !== null) { event.preventDefault(); select(tabs[next], true); }
-        }}>{tab === 'reading' ? 'Currently reading' : 'Collection stats'}</button>)}
+        }}>{tab === 'reading' ? 'Currently reading' : tab === 'queue' ? 'Up Next' : 'Collection stats'}</button>)}
       </div>
       <div className="overview-panels" ref={viewport} style={{ height }} onPointerDown={() => { scrollingTo.current = null; }} onWheel={() => { scrollingTo.current = null; }} onScroll={event => {
         const element = event.currentTarget;
@@ -92,12 +94,12 @@ export function LibraryOverview({ authors, authorCount, showCurrentlyReading, on
         }
       }}>
         {tabs.map(tab => <div key={tab} id={`${id}-panel-${tab}`} role="tabpanel" aria-labelledby={`${id}-tab-${tab}`} aria-hidden={active !== tab} inert={active !== tab} tabIndex={active === tab ? 0 : -1} className="overview-panel">
-          <div ref={tab === 'reading' ? reading : statistics} className="overview-panel-content">
-            {tab === 'reading' ? <CurrentlyReading authors={authors} onChanged={onChanged} onOpenBook={onOpenBook} /> : <div className="overview-statistics">
+          <div ref={tab === 'reading' ? reading : tab === 'stats' ? statistics : nextReads} className="overview-panel-content">
+            {tab === 'queue' ? active === 'queue' && <UpNext authors={authors} onOpenBook={onOpenBook} /> : tab === 'reading' ? <CurrentlyReading authors={authors} onChanged={onChanged} onOpenBook={onOpenBook} /> : <div className="overview-statistics">
               <p className="overview-total"><strong>{total}</strong> books <span>by {authorCount} authors</span></p>
               <div className="overview-read-progress"><span>{counts.READ} of {total} books read</span><span>{total ? Math.round(counts.READ / total * 100) : 0}%</span></div>
               <progress aria-label="Owned books read" value={counts.READ} max={total || 1} />
-              <dl>{([['Read', counts.READ], ['Currently reading', counts.READING], ['Unread', counts.UNREAD], ['Unknown', counts.UNKNOWN]] as const).map(([label, count]) => <div key={label}><dt>{label}</dt><dd>{count}</dd></div>)}</dl>
+              <dl>{([['Read', counts.READ], ['Currently reading', counts.READING], ['Unread', counts.UNREAD], ['Paused', counts.PAUSED], ['Did not finish', counts.DNF], ['Unknown', counts.UNKNOWN]] as const).map(([label, count]) => <div key={label}><dt>{label}</dt><dd>{count}</dd></div>)}</dl>
             </div>}
           </div>
         </div>)}

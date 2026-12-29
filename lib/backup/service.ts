@@ -1,4 +1,5 @@
 import { MANAGEMENT_DATASET, remapManagementState } from '@/lib/series/management-state';
+import { UP_NEXT_DATASET, remapUpNext } from '@/lib/reading/up-next';
 import { OWNERSHIP_DATASET, remapOwnershipReport } from '@/lib/series/ownership-decisions';
 import { retryTransaction } from '@/lib/transaction-retry';
 import { prisma } from '@/lib/db';
@@ -8,13 +9,13 @@ import { randomUUID } from 'node:crypto';
 
 export async function exportBackup(userId: string, client?: Prisma.TransactionClient): Promise<Backup> {
   const read = async (tx: Prisma.TransactionClient): Promise<Backup> => {
-    const [authors, works, books, series, entries, contents, sessions, logs, imports, wishlist] = await Promise.all([
+    const [authors, works, books, series, entries, contents, sessions, logs, imports, wishlist, reflections] = await Promise.all([
       tx.author.findMany({ where: { userId } }), tx.work.findMany({ where: { userId } }), tx.book.findMany({ where: { userId } }), tx.series.findMany({ where: { userId } }),
       tx.seriesEntry.findMany({ where: { series: { userId } } }), tx.bookContent.findMany({ where: { book: { userId } } }), tx.readingSession.findMany({ where: { book: { userId } } }), tx.readingLog.findMany({ where: { session: { book: { userId } } } }), tx.collectionImport.findMany({ where: { userId } }),
-      tx.wishlistItem.findMany({ where: { userId } }),
+      tx.wishlistItem.findMany({ where: { userId } }), tx.readingReflection.findMany({ where: { userId } }),
     ]);
     // Parsing deliberately excludes account IDs, credentials and any unknown fields.
-    return backupSchema.parse(JSON.parse(JSON.stringify({ format: 'tome-tracker-backup', version: 1, exportedAt: new Date().toISOString(), authors, works, books, series, entries, contents, sessions, logs, imports, wishlist })));
+    return backupSchema.parse(JSON.parse(JSON.stringify({ format: 'tome-tracker-backup', version: 1, exportedAt: new Date().toISOString(), authors, works, books, series, entries, contents, sessions, logs, imports, wishlist, reflections })));
   };
   return client ? read(client) : prisma.$transaction(read, { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead, timeout: 30000 });
 }
@@ -37,7 +38,8 @@ export async function restoreBackup(userId: string, input: unknown) {
     await tx.bookContent.createMany({ data: backup.contents.map(c => ({ bookId: books.get(c.bookId)!, workId: works.get(c.workId)! })) });
     await tx.readingSession.createMany({ data: backup.sessions.map(s => ({ ...s, id: sessions.get(s.id)!, bookId: books.get(s.bookId)! })) });
     await tx.readingLog.createMany({ data: backup.logs.map(l => ({ ...l, id: randomUUID(), sessionId: sessions.get(l.sessionId)! })) });
-    await tx.collectionImport.createMany({ data: backup.imports.map(i => ({ ...i, id: randomUUID(), userId, manifest: i.manifest === null ? Prisma.JsonNull : i.manifest, report: i.dataset === MANAGEMENT_DATASET ? remapManagementState(i.report, series, works) : i.dataset === OWNERSHIP_DATASET ? remapOwnershipReport(i.report, works, books) : i.report === null ? Prisma.JsonNull : i.report })) });
+    await tx.readingReflection.createMany({ data: backup.reflections.map(r => ({ ...r, id: randomUUID(), userId, workId: works.get(r.workId)!, sessionId: r.sessionId ? sessions.get(r.sessionId)! : null, readKey: sessions.get(r.readKey) ?? r.readKey })) });
+    await tx.collectionImport.createMany({ data: backup.imports.map(i => ({ ...i, id: randomUUID(), userId, manifest: i.manifest === null ? Prisma.JsonNull : i.manifest, report: i.dataset === UP_NEXT_DATASET ? remapUpNext(i.report, books) : i.dataset === MANAGEMENT_DATASET ? remapManagementState(i.report, series, works) : i.dataset === OWNERSHIP_DATASET ? remapOwnershipReport(i.report, works, books) : i.report === null ? Prisma.JsonNull : i.report })) });
   }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable, timeout: 60000 }));
   return { books: backup.books.length, logs: backup.logs.length };
 }

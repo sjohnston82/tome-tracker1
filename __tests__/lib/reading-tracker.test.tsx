@@ -5,6 +5,27 @@ import { CurrentlyReading } from '@/components/library/currently-reading'
 const session = { id: 'session', baselinePage: 224, totalPages: 480, startedAt: null, trackedAt: '2026-11-19T15:00:00Z', finishedAt: null, version: 0, logs: [] }
 afterEach(() => { cleanup(); vi.unstubAllGlobals() })
 describe('reading progress interface', () => {
+  it('pauses with a private reason and resumes the saved session without changing its baseline', async () => {
+    let current = { ...session, stateEvents: [] as { state: 'PAUSED' | 'READING'; occurredAt: string; reason: string }[] }
+    const changed = vi.fn()
+    const fetcher = vi.fn(async (_url: string, init?: RequestInit) => {
+      if (init?.method === 'POST') { const input = JSON.parse(String(init.body)); current = { ...current, version: current.version + 1, stateEvents: [...current.stateEvents, { state: input.state, reason: input.reason ?? '', occurredAt: new Date().toISOString() }] } }
+      return { ok: true, json: async () => ({ session: current }) }
+    })
+    vi.stubGlobal('fetch', fetcher)
+    render(<ReadingTracker bookId="active" status="READING" onChanged={changed} />)
+    await screen.findByRole('button', { name: 'Log progress' })
+    fireEvent.click(screen.getByText('Pause or stop this read'))
+    fireEvent.change(screen.getByLabelText('Reason (optional, private)'), { target: { value: 'A short break' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Pause reading' }))
+    await screen.findByRole('button', { name: 'Resume reading' })
+    expect(screen.queryByRole('button', { name: 'Log progress' })).toBeNull()
+    expect(screen.getByText('Page 224 of 480')).toBeDefined()
+    fireEvent.click(screen.getByRole('button', { name: 'Resume reading' }))
+    await screen.findByRole('button', { name: 'Log progress' })
+    expect((screen.getByLabelText('Reason (optional, private)') as HTMLInputElement).value).toBe('')
+    expect(current.stateEvents.map(event => event.state)).toEqual(['PAUSED', 'READING'])
+  })
   it('highlights only currently reading books and offers a zero-credit starting point', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => ({ session: null }) }))
     render(<CurrentlyReading authors={[{ name: 'An Author', books: [{ id: 'active', title: 'Current novel', readingStatus: 'READING' }, { id: 'old', title: 'Previously read', readingStatus: 'READ' }, { id: 'next', title: 'Next novel', readingStatus: 'UNREAD' }] }]} onChanged={vi.fn()} />)

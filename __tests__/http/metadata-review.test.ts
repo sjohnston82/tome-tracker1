@@ -4,7 +4,7 @@ import { prisma } from '@/lib/db';
 import { createToken } from '@/lib/auth/jwt';
 import { applyCollectionImport } from '@/lib/import/collection-service';
 import { collectionFixture, bookKey } from '../fixtures/collection';
-if (process.env.RUN_DATABASE_TESTS !== 'true' || !process.env.DATABASE_URL || new URL(process.env.DATABASE_URL).hostname !== 'localhost') throw new Error('Review HTTP tests require an explicitly enabled disposable localhost database');
+if (process.env.RUN_DATABASE_TESTS !== 'true' || !process.env.DATABASE_URL || !['localhost', '127.0.0.1'].includes(new URL(process.env.DATABASE_URL).hostname)) throw new Error('Review HTTP tests require an explicitly enabled disposable localhost database');
 let owner: string, other: string, cookie: string, otherCookie: string, bookId: string;
 const call = (method = 'GET', body?: unknown, token = cookie) => fetch('http://localhost:3000/api/metadata-review', { method, headers: { 'Content-Type': 'application/json', ...(token ? { Cookie: token } : {}) }, body: body === undefined ? undefined : JSON.stringify(body) });
 beforeAll(async () => {

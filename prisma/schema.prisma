@@ -22,6 +22,7 @@ model User {
   collectionImports CollectionImport[]
   wishlist WishlistItem[]
   undoActions UndoAction[]
+  reflections ReadingReflection[]
 
   @@map("users")
 }
@@ -128,8 +129,10 @@ model ReadingSession {
   trackedAt    DateTime @default(now()) @map("tracked_at")
   finishedAt   DateTime? @map("finished_at")
   version      Int @default(0)
+  stateEvents  Json @default("[]") @map("state_events")
   book         Book @relation(fields: [bookId], references: [id], onDelete: Cascade)
   logs         ReadingLog[]
+  reflections  ReadingReflection[]
   @@index([bookId, trackedAt])
   @@map("reading_sessions")
 }
@@ -177,11 +180,33 @@ model Work {
   editions    Book[]
   seriesEntries SeriesEntry[]
   containedIn BookContent[]
+  reflections ReadingReflection[]
 
   @@index([userId, title])
   @@unique([userId, importKey])
   @@index([userId, openLibraryId])
   @@map("works")
+}
+
+// Literary opinions belong to a work/read, never to a copy's physical condition.
+model ReadingReflection {
+  id String @id @default(uuid())
+  userId String @map("user_id")
+  workId String @map("work_id")
+  sessionId String? @map("session_id")
+  readKey String @default("overall") @map("read_key")
+  rating Float?
+  reflection String @default("")
+  recommend Boolean?
+  source String @default("manual")
+  version Int @default(0)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  work Work @relation(fields: [workId], references: [id], onDelete: Cascade)
+  session ReadingSession? @relation(fields: [sessionId], references: [id], onDelete: SetNull)
+  @@unique([userId, workId, readKey])
+  @@map("reading_reflections")
 }
 
 model Series {
@@ -226,6 +251,8 @@ enum ReadingStatus {
   UNREAD
   READING
   READ
+  PAUSED
+  DNF
 }
 
 enum SeriesEntryType {

@@ -27,7 +27,7 @@ interface LibraryDB extends DBSchema {
       updatedAt?: string;
       seriesName: string | null;
       seriesNumber: number | null;
-      readingStatus?: 'UNKNOWN' | 'UNREAD' | 'READING' | 'READ';
+      readingStatus?: 'UNKNOWN' | 'UNREAD' | 'READING' | 'READ' | 'PAUSED' | 'DNF';
     };
     indexes: { "by-author": string; "by-isbn": string };
   };

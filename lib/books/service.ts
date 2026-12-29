@@ -4,6 +4,7 @@ import { normalizeToIsbn13 } from './isbn'
 import { findBookCover } from '@/lib/metadata/covers'
 import { Prisma } from '@prisma/client'
 import { retryTransaction } from '@/lib/transaction-retry'
+import { LibraryActionError } from './library-actions'
 
 export async function createBook(userId: string, input: CreateBookInput, autoCovers = true) {
   const isbn13 = input.isbn13 ? normalizeToIsbn13(input.isbn13) : null
@@ -74,6 +75,9 @@ async function updateBookWithClient(db: Prisma.TransactionClient, userId: string
   }
 
   if (input.expectedUpdatedAt && existing.updatedAt.toISOString() !== input.expectedUpdatedAt) return { success: false, error: 'BOOK_CHANGED' };
+  if (input.readingStatus && input.readingStatus !== existing.readingStatus && [input.readingStatus, existing.readingStatus].some(status => ['PAUSED', 'DNF'].includes(status))) {
+    if (await db.readingSession.findFirst({ where: { bookId, finishedAt: null } })) throw new LibraryActionError('Use Reading progress to pause, stop or resume this tracked read. Its history will be preserved.');
+  }
 
   if (input.isbn13 && input.isbn13 !== existing.isbn13) {
     const duplicate = await db.book.findUnique({

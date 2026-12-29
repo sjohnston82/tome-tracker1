@@ -1,5 +1,5 @@
 export type ProgressEntry = { id: string; page: number; occurredAt: string; createdAt: string; note: string; isCompletion: boolean }
-export type ProgressSession = { id: string; baselinePage: number; totalPages: number | null; startedAt: string | null; trackedAt: string; finishedAt: string | null; version: number; logs: ProgressEntry[] }
+export type ProgressSession = { id: string; baselinePage: number; totalPages: number | null; startedAt: string | null; trackedAt: string; finishedAt: string | null; version: number; stateEvents?: import('./lifecycle').LifecycleEvent[]; logs: ProgressEntry[] }
 
 export function readingProgress(session: Pick<ProgressSession, 'baselinePage' | 'logs' | 'totalPages'>) {
   const ordered = [...session.logs].sort((a, b) => a.occurredAt.localeCompare(b.occurredAt) || a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id))
