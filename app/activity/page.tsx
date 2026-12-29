@@ -1,4 +1,5 @@
 "use client";
+import { readingHref } from '@/lib/reading/parent';
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
@@ -19,7 +20,7 @@ function Totals({ totals }: { totals: ActivityTotals }) {
 }
 function FinishedBooks({ reads, timeZone }: { reads: FinishedRead[]; timeZone: string }) {
   if (!reads.length) return <p className="text-sm text-gray-500">No recorded completions in this period. Pages logged still count.</p>;
-  return <ul className="divide-y divide-gray-200 dark:divide-gray-700">{reads.map(read => <li key={read.sessionId} className="py-3 flex flex-wrap justify-between gap-x-6 gap-y-1"><div className="min-w-0"><Link className="font-medium text-blue-700 dark:text-blue-300 hover:underline break-words" href={`/library/book/${read.bookId}`}>{read.title}</Link><p className="text-sm text-gray-500 dark:text-gray-400">{read.author}</p></div><time dateTime={read.finishedAt} className="text-sm text-gray-500">{new Intl.DateTimeFormat(undefined, { timeZone: read.dateOnly ? 'UTC' : timeZone, year: 'numeric', month: 'short', day: 'numeric' }).format(new Date(read.finishedAt))}</time></li>)}</ul>;
+  return <ul className="divide-y divide-gray-200 dark:divide-gray-700">{reads.map(read => <li key={read.sessionId} className="py-3 flex flex-wrap justify-between gap-x-6 gap-y-1"><div className="min-w-0"><Link className="font-medium text-blue-700 dark:text-blue-300 hover:underline break-words" href={readingHref(read.bookId)}>{read.title}</Link><p className="text-sm text-gray-500 dark:text-gray-400">{read.author}</p></div><time dateTime={read.finishedAt} className="text-sm text-gray-500">{new Intl.DateTimeFormat(undefined, { timeZone: read.dateOnly ? 'UTC' : timeZone, year: 'numeric', month: 'short', day: 'numeric' }).format(new Date(read.finishedAt))}</time></li>)}</ul>;
 }
 export default function ActivityPage() {
   const userId = useCacheOwner();
@@ -83,7 +84,8 @@ export default function ActivityPage() {
           <div><h3 className="font-semibold mb-2">Books you finished</h3><FinishedBooks reads={selectedQuarter.finished} timeZone={data.timeZone} /></div>
         </>}
       </section>}
-      <aside className="border-t dark:border-gray-700 pt-5 space-y-3 text-sm text-gray-600 dark:text-gray-400"><p><strong className="text-gray-900 dark:text-gray-100">{number(data.undatedReadBooks)} Read {data.undatedReadBooks === 1 ? 'book has' : 'books have'} no recorded finish date.</strong> These remain in your collection’s read count and are excluded from yearly and quarterly completions.</p><details><summary className="cursor-pointer font-medium">How these numbers work</summary><div className="mt-3 space-y-2"><p>Only progress beyond a session’s starting page and previous highest page counts. Revisiting pages adds no extra pages. A new reading session can count a reread.</p><p>Pages belong to the date you logged reaching them. Gaps between entries are not filled in, and the app does not estimate reading duration. Completion dates come from finished reading sessions, not a book’s Read label.</p><p>Corrections and removed entries recalculate these totals. Books finished counts unique physical library records in each period; completed reads includes repeat sessions. Older data is never assigned an invented date.</p></div></details><Button variant="ghost" onClick={() => setAttempt(value => value + 1)}>Refresh reading activity</Button></aside>
+      {!!data.listeningMinutes && <p className="text-sm">{number(data.listeningMinutes)} listening minutes logged this year. Audio minutes are kept separate from page totals and page goals.</p>}
+      <aside className="border-t dark:border-gray-700 pt-5 space-y-3 text-sm text-gray-600 dark:text-gray-400"><p><strong className="text-gray-900 dark:text-gray-100">{number(data.undatedReadBooks)} Read {data.undatedReadBooks === 1 ? 'book has' : 'books have'} no recorded finish date.</strong> These remain marked Read and are excluded from yearly and quarterly completions.</p><details><summary className="cursor-pointer font-medium">How these numbers work</summary><div className="mt-3 space-y-2"><p>Only progress beyond a session’s starting page and previous highest page counts. Revisiting pages adds no extra pages. A new reading session can count a reread.</p><p>Pages belong to the date you logged reaching them. Gaps between entries are not filled in, and gaps are not treated as reading duration; optional timer intervals are recorded separately. Completion dates come from finished reading sessions, not a book’s Read label.</p><p>Corrections and removed entries recalculate these totals. Books finished counts unique physical copies and separate reading records in each period; completed reads includes repeat sessions. Older data is never assigned an invented date.</p></div></details><Button variant="ghost" onClick={() => setAttempt(value => value + 1)}>Refresh reading activity</Button></aside>
     </>}
     </>}
   </div>;

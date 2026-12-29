@@ -1,5 +1,6 @@
 'use client'
 import Link from 'next/link'
+import { readingHref } from '@/lib/reading/parent'
 import { useState } from 'react'
 import { calendarDate, type ReadingActivity } from '@/lib/reading/activity'
 import { calendarCells } from '@/lib/reading/recap'
@@ -15,6 +16,6 @@ export function ReadingCalendar({ activity }: { activity: ReadingActivity }) {
       const entry = activity.days?.find(item => item.day === date)
       return <button key={date} type="button" aria-pressed={date === day} aria-label={`${date}: ${entry?.pages ?? 0} pages logged, ${entry?.finished.length ?? 0} completed reads`} className={`rounded-lg border p-2 min-h-12 text-sm ${date === day ? 'ring-2 ring-blue-500' : ''} ${entry?.pages ? 'bg-blue-50 dark:bg-blue-950' : 'bg-transparent'} hover:border-blue-500`} onClick={() => setDay(date)}><span>{Number(date.slice(-2))}</span>{entry && <span className="block text-xs">{entry.pages ? `${entry.pages}p` : '·'}{entry.finished.length ? ' ✓' : ''}</span>}</button>
     })}</div>
-    {day && <div role="region" aria-label={`Reading on ${day}`} className="border rounded-xl p-4 space-y-2"><h3 className="font-medium">{day}</h3><p className="text-sm">{selected?.pages ?? 0} newly logged pages · {selected?.entries ?? 0} progress entries · {selected?.finished.length ?? 0} completed reads</p>{!selected && <p className="text-sm text-gray-500">No recorded activity for this date.</p>}<ul className="space-y-2">{selected?.books.map(book => <li key={book.bookId} className="text-sm"><Link className="underline" href={`/library/book/${book.bookId}`}>{book.title}</Link> · {book.pages} new pages</li>)}</ul>{!!selected?.finished.length && <ul className="text-sm space-y-1">{selected.finished.map(read => <li key={read.sessionId}>Finished: <Link className="underline" href={`/library/book/${read.bookId}`}>{read.title}</Link></li>)}</ul>}</div>}
+    {day && <div role="region" aria-label={`Reading on ${day}`} className="border rounded-xl p-4 space-y-2"><h3 className="font-medium">{day}</h3><p className="text-sm">{selected?.pages ?? 0} newly logged pages · {selected?.entries ?? 0} progress entries · {selected?.finished.length ?? 0} completed reads</p>{!selected && <p className="text-sm text-gray-500">No recorded activity for this date.</p>}<ul className="space-y-2">{selected?.books.map(book => <li key={book.bookId} className="text-sm"><Link className="underline" href={readingHref(book.bookId)}>{book.title}</Link> · {book.pages} new pages</li>)}</ul>{!!selected?.finished.length && <ul className="text-sm space-y-1">{selected.finished.map(read => <li key={read.sessionId}>Finished: <Link className="underline" href={readingHref(read.bookId)}>{read.title}</Link></li>)}</ul>}</div>}
   </section>}</details>
 }

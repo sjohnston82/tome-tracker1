@@ -73,6 +73,7 @@ export default function LibraryPage() {
           <ActionMenu label="Library actions" items={[
             { label: 'Shopping mode', href: '/shopping' },
             { label: 'Reading activity', href: '/activity' },
+            { label: 'Other reading (borrowed & digital)', href: '/library/reading' },
             { label: 'Reading journal', href: '/journal' },
             { label: 'Inventory audit', href: '/library/inventory' },
             { label: 'Loans & returns', href: '/library/loans' },

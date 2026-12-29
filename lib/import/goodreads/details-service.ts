@@ -5,7 +5,7 @@ import { reflectionSubject } from '@/lib/reading/reflection-service'
 import { emptyDetailReport, normalizeReadingDetails, type DetailReport, type ReadingDetails } from './details'
 import type { GoodreadsDraft } from './model'
 import type { planExcelImport } from '../excel/plan'
-const requestUUID = (key: string) => { const h = createHash('sha256').update(key).digest('hex'); return `${h.slice(0, 8)}-${h.slice(8, 12)}-4${h.slice(13, 16)}-a${h.slice(17, 20)}-${h.slice(20, 32)}` }
+export const requestUUID = (key: string) => { const h = createHash('sha256').update(key).digest('hex'); return `${h.slice(0, 8)}-${h.slice(8, 12)}-4${h.slice(13, 16)}-a${h.slice(17, 20)}-${h.slice(20, 32)}` }
 
 // Preview and apply use the same decisions. Existing history/opinions always win;
 // raw source strings remain in the saved manifest for explicit manual review.

@@ -5,7 +5,7 @@ import { extractSeriesFromTitle } from '../goodreads';
 import { z } from 'zod';
 import { readingDetailsSchema } from './details';
 
-export const goodreadsRow = rowSchema.extend({ destination: z.enum(['library', 'wishlist', 'skip']), shelf: z.string().max(100), note: z.string().max(1000), readingDetails: readingDetailsSchema.optional() });
+export const goodreadsRow = rowSchema.extend({ destination: z.enum(['library', 'wishlist', 'reading', 'skip']), shelf: z.string().max(100), note: z.string().max(1000), readingFormat: z.enum(['PRINT','EBOOK','AUDIO']).optional(), readingAccess: z.enum(['LIBRARY','BORROWED','DIGITAL']).optional(), readingDetails: readingDetailsSchema.optional() });
 export const goodreadsDraft = draftSchema.safeExtend({ sheet: z.literal('Goodreads'), rows: z.array(goodreadsRow).min(1).max(5000), includeReadingDetails: z.boolean().optional(), detailFields: z.object({ ratings: z.boolean(), reviews: z.boolean(), notes: z.boolean(), tags: z.boolean(), dates: z.boolean() }).strict().optional() });
 export type GoodreadsDraft = z.infer<typeof goodreadsDraft>;
 export type GoodreadsRow = GoodreadsDraft['rows'][number];

@@ -17,6 +17,7 @@ model User {
 
   books   Book[]
   authors Author[]
+  readingItems ReadingItem[]
   works   Work[]
   series  Series[]
   collectionImports CollectionImport[]
@@ -128,7 +129,8 @@ enum BookSource {
 
 model ReadingSession {
   id           String @id @default(uuid())
-  bookId       String @map("book_id")
+  bookId       String? @map("book_id")
+  readingItemId String? @map("reading_item_id")
   baselinePage Int @default(0) @map("baseline_page")
   totalPages   Int? @map("total_pages")
   startedAt    DateTime? @map("started_at")
@@ -139,13 +141,15 @@ model ReadingSession {
   importKey    String? @map("import_key")
   version      Int @default(0)
   stateEvents  Json @default("[]") @map("state_events")
-  book         Book @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  readingItem ReadingItem? @relation(fields: [readingItemId], references: [id], onDelete: Cascade)
+  book         Book? @relation(fields: [bookId], references: [id], onDelete: Cascade)
   timeEntries  ReadingTime[]
   logs         ReadingLog[]
   reflections  ReadingReflection[]
   journalEntries JournalEntry[]
   @@index([bookId, trackedAt])
   @@unique([bookId, importKey])
+  @@unique([readingItemId, importKey])
   @@map("reading_sessions")
 }
 
@@ -168,6 +172,7 @@ model JournalEntry {
   id String @id @default(uuid())
   userId String @map("user_id")
   bookId String? @map("book_id")
+  readingItemId String? @map("reading_item_id")
   bookKey String @map("book_key")
   sessionId String? @map("session_id")
   sessionKey String? @map("session_key")
@@ -189,6 +194,8 @@ model JournalEntry {
   @@unique([userId, requestId])
   @@index([userId, createdAt])
   @@map("journal_entries")
+  readingItem ReadingItem? @relation(fields: [readingItemId], references: [id], onDelete: SetNull)
+
 }
 
 model PasswordResetToken {
@@ -225,6 +232,8 @@ model Work {
   @@unique([userId, importKey])
   @@index([userId, openLibraryId])
   @@map("works")
+  readingItems ReadingItem[]
+
 }
 
 // Literary opinions belong to a work/read, never to a copy's physical condition.
@@ -373,4 +382,31 @@ model ReadingTime {
   session ReadingSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
   @@unique([sessionId, requestId])
   @@map("reading_time")
+}
+
+model ReadingItem {
+  id String @id @default(uuid())
+  userId String @map("user_id")
+  workId String @map("work_id")
+  identity String
+  importKey String? @map("import_key")
+  requestId String @map("request_id")
+  format String
+  access String
+  isbn13 String?
+  coverUrl String? @map("cover_url")
+  totalUnits Int? @map("total_units")
+  tags String[] @default([])
+  readingStatus ReadingStatus @default(UNREAD) @map("reading_status")
+  version Int @default(0)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  work Work @relation(fields: [workId], references: [id], onDelete: Restrict)
+  readingSessions ReadingSession[]
+  journalEntries JournalEntry[]
+  @@unique([userId, identity])
+  @@unique([userId, importKey])
+  @@unique([userId, requestId])
+  @@map("reading_items")
 }

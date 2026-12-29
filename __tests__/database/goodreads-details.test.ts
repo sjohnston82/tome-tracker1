@@ -97,4 +97,23 @@ describe('reviewed Goodreads reading details', () => {
     expect(await prisma.book.count({ where: { userId: owner } })).toBe(1)
     expect(await prisma.readingReflection.count({ where: { userId: owner } })).toBe(0)
   })
+  it('imports explicitly selected non-owned reading with history, opinions and notes while leaving physical counts at zero', async () => {
+    const input = await draft(); input.rows[0].destination = 'reading'; input.rows[0].readingFormat = 'EBOOK'; input.rows[0].readingAccess = 'LIBRARY'
+    const preview = await previewGoodreads(owner, input); expect(preview.summary).toMatchObject({ reading: 1, library: 0 }); expect(preview.details).toMatchObject({ ratings: 1, dates: 1, notes: 1 })
+    const applied = await applyGoodreads(owner, preview.token); expect(applied.actualDetails).toMatchObject({ ratings: 1, dates: 1, notes: 1 })
+    expect(await prisma.book.count({ where: { userId: owner } })).toBe(0); expect(await prisma.readingItem.count({ where: { userId: owner } })).toBe(1)
+    const session = await prisma.readingSession.findFirstOrThrow({ where: { readingItem: { userId: owner } } }); expect(session).toMatchObject({ bookId: null, finishedOn: '2024-01-01', totalPages: 608 })
+    expect(await prisma.journalEntry.findFirstOrThrow({ where: { userId: owner } })).toMatchObject({ bookId: null, readingItemId: session.readingItemId })
+    const changed = structuredClone(input); changed.rows[0].title = 'A differently exported title'; const rerun = await previewGoodreads(owner, changed); expect(rerun.summary.reading).toBe(0); await applyGoodreads(owner, rerun.token)
+    await restoreBackup(target, await exportBackup(owner)); const restored = await previewGoodreads(target, changed); expect(restored.summary.reading).toBe(0); await applyGoodreads(target, restored.token)
+    expect(await prisma.readingItem.count({ where: { userId: target } })).toBe(1); expect(await prisma.readingSession.count({ where: { readingItem: { userId: target } } })).toBe(1)
+  })
+  it('holds conflicting non-owned source opinions and never treats print page counts as audio minutes', async () => {
+    const input = await draft(); input.rows[0].destination = 'reading'; input.rows[0].readingFormat = 'AUDIO'
+    await applyGoodreads(owner, (await previewGoodreads(owner, input)).token)
+    expect(await prisma.readingItem.findFirstOrThrow({ where: { userId: owner } })).toMatchObject({ totalUnits: null })
+    expect(await prisma.readingSession.findFirstOrThrow({ where: { readingItem: { userId: owner } } })).toMatchObject({ totalPages: null })
+    const conflict = await draft(); conflict.rows[0].destination = 'reading'; conflict.rows.push({ ...conflict.rows[0], row: 3, readingDetails: { ...conflict.rows[0].readingDetails!, rating: '2' } })
+    const preview = await previewGoodreads(target, conflict); expect(preview.ready).toBe(false); await expect(applyGoodreads(target, preview.token)).rejects.toMatchObject({ status: 409 }); expect(await prisma.readingItem.count({ where: { userId: target } })).toBe(0)
+  })
 })

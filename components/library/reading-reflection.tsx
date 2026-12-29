@@ -3,11 +3,11 @@ import { useEffect, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { useBookFormState } from './book-surface-state'
 import type { ReflectionResult } from '@/lib/reading/reflections'
-export function ReflectionSection({ bookId, label = 'Your rating & reflection', className = '', onSaved }: { bookId: string; label?: string; className?: string; onSaved?: () => void | Promise<void> }) {
+export function ReflectionSection({ bookId, label = 'Your rating & reflection', className = '', onSaved, basePath }: { bookId: string; basePath?: string; label?: string; className?: string; onSaved?: () => void | Promise<void> }) {
   const [opened, setOpened] = useState(false)
-  return <details className={className} onToggle={event => { if (event.currentTarget.open) setOpened(true) }}><summary className="cursor-pointer text-sm">{label}</summary>{opened && <ReadingReflection bookId={bookId} onSaved={onSaved} />}</details>
+  return <details className={className} onToggle={event => { if (event.currentTarget.open) setOpened(true) }}><summary className="cursor-pointer text-sm">{label}</summary>{opened && <ReadingReflection bookId={bookId} basePath={basePath} onSaved={onSaved} />}</details>
 }
-export function ReadingReflection({ bookId, onSaved }: { bookId: string; onSaved?: () => void | Promise<void> }) {
+export function ReadingReflection({ bookId, onSaved, basePath }: { bookId: string; basePath?: string; onSaved?: () => void | Promise<void> }) {
   const [data, setData] = useState<ReflectionResult | null>(null), [rating, setRating] = useState(''), [reflection, setReflection] = useState(''), [recommend, setRecommend] = useState(''), [error, setError] = useState(''), [saved, setSaved] = useState(false), [busy, setBusy] = useState(false)
   const scope = useRef(bookId); scope.current = bookId
   const [reload, setReload] = useState(0)
@@ -20,12 +20,12 @@ export function ReadingReflection({ bookId, onSaved }: { bookId: string; onSaved
   }
   useEffect(() => {
     const controller = new AbortController(); setData(null); setError(''); setSaved(false)
-    fetch(`/api/books/${bookId}/reflection`, { cache: 'no-store', signal: controller.signal }).then(async response => {
+    fetch(`${basePath ?? `/api/books/${bookId}`}/reflection`, { cache: 'no-store', signal: controller.signal }).then(async response => {
       const result = await response.json(); if (!response.ok) throw new Error(result.message ?? 'Unable to load your reflection.')
       if (!controller.signal.aborted) populate(result)
     }).catch(error => { if (!controller.signal.aborted) setError(error instanceof Error ? error.message : 'Unable to load your reflection.') })
     return () => controller.abort()
-  }, [bookId, reload])
+  }, [bookId, basePath, reload])
   async function save() {
     if (busy || !data) return
     const id = bookId; setBusy(true); setError(''); setSaved(false)

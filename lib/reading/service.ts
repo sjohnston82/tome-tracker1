@@ -1,3 +1,4 @@
+import { readingParent, sessionParent, setReadingStatus, type ReadingKind } from './parent'
 import { retryTransaction } from '@/lib/transaction-retry'
 import { Prisma } from '@prisma/client'
 import { prisma } from '@/lib/db'
@@ -11,23 +12,23 @@ export class ReadingError extends Error {
 }
 const reject = (message: string, status = 400): never => { throw new ReadingError(status, message) }
 
-export async function getReading(userId: string, bookId: string) {
-  const book = await prisma.book.findFirst({ where: { id: bookId, userId }, select: { id: true, editionPages: true } })
+export async function getReading(userId: string, bookId: string, kind: ReadingKind = 'book') {
+  const book = await readingParent(prisma, userId, bookId, kind)
   if (!book) return null
-  return { editionPages: book.editionPages, session: await prisma.readingSession.findFirst({ where: { bookId }, orderBy: [{ trackedAt: 'desc' }, { id: 'desc' }], include }) }
+  return { editionPages: book.editionPages, session: await prisma.readingSession.findFirst({ where: sessionParent(bookId, kind), orderBy: [{ trackedAt: 'desc' }, { id: 'desc' }], include }) }
 }
 
-export async function recordReading(userId: string, bookId: string, input: ReadingInput) {
+export async function recordReading(userId: string, bookId: string, input: ReadingInput, kind: ReadingKind = 'book') {
   return retryTransaction(() => prisma.$transaction(async tx => {
-    const book = await tx.book.findFirst({ where: { id: bookId, userId } })
+    const book = await readingParent(tx, userId, bookId, kind)
     if (!book) return reject('Book not found.', 404)
-    const session = await tx.readingSession.findFirst({ where: { bookId }, orderBy: [{ trackedAt: 'desc' }, { id: 'desc' }], include })
+    const session = await tx.readingSession.findFirst({ where: sessionParent(bookId, kind), orderBy: [{ trackedAt: 'desc' }, { id: 'desc' }], include })
     if (input.action === 'start') {
       if (session && !isFinishedRead(session)) return reject('This book already has a reading log. Refresh to continue it.', 409)
       if (!['UNREAD', 'READING'].includes(book.readingStatus)) return reject('Start tracking an unread or currently reading book. Previously read books remain undated.')
       if (input.totalPages !== null && input.page > input.totalPages) return reject('The starting page cannot exceed the total pages.')
-      const created = await tx.readingSession.create({ data: { bookId, baselinePage: input.page, totalPages: input.totalPages, startedAt: book.readingStatus === 'UNREAD' && input.page === 0 ? new Date(Math.floor(Date.now() / 60000) * 60000) : null }, include })
-      await tx.book.update({ where: { id: bookId }, data: { readingStatus: 'READING' } })
+      const created = await tx.readingSession.create({ data: { ...sessionParent(bookId, kind), baselinePage: input.page, totalPages: input.totalPages, startedAt: book.readingStatus === 'UNREAD' && input.page === 0 ? new Date(Math.floor(Date.now() / 60000) * 60000) : null }, include })
+      await setReadingStatus(tx, bookId, kind, 'READING')
       return { session: created }
     }
     if (!session || session.id !== input.sessionId) return reject('Reading session not found.', 404)
@@ -44,7 +45,7 @@ export async function recordReading(userId: string, bookId: string, input: Readi
       if (readingState(events) === input.state) return { session }
       if (events.length >= 10000) return reject('This session has reached its state-change limit.')
       const updated = await tx.readingSession.update({ where: { id: session.id }, data: { stateEvents: [...events, { state: input.state, reason: input.reason, occurredAt: new Date().toISOString() }], version: { increment: 1 } }, include })
-      await tx.book.update({ where: { id: bookId }, data: { readingStatus: input.state } })
+      await setReadingStatus(tx, bookId, kind, input.state)
       return { session: updated }
     }
     let finishedAt = session.finishedAt
@@ -60,7 +61,7 @@ export async function recordReading(userId: string, bookId: string, input: Readi
       await tx.readingLog.delete({ where: { id: entry.id } })
       if (entry.isCompletion) {
         finishedAt = null
-        await tx.book.update({ where: { id: bookId }, data: { readingStatus: 'READING' } })
+        await setReadingStatus(tx, bookId, kind, 'READING')
       }
     } else {
       if (input.page < session.baselinePage) return reject('The page cannot be below your starting point. Correct the starting point first.')
@@ -77,7 +78,7 @@ export async function recordReading(userId: string, bookId: string, input: Readi
         await tx.readingLog.create({ data: { sessionId: session.id, requestId: input.requestId, page: input.page, occurredAt, note: input.note, isCompletion: input.finish } })
         if (input.finish) {
           finishedAt = occurredAt
-          await tx.book.update({ where: { id: bookId }, data: { readingStatus: 'READ' } })
+          await setReadingStatus(tx, bookId, kind, 'READ')
         }
       } else {
         const entry = session.logs.find(log => log.id === input.entryId)

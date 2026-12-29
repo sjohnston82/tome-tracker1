@@ -1,0 +1,19 @@
+'use client'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { useParams } from 'next/navigation'
+import Link from 'next/link'
+import { Button } from '@/components/ui/button'
+import { BookCover } from '@/components/library/book-cover'
+import { ReadingTracker } from '@/components/library/reading-tracker'
+import { ReflectionSection } from '@/components/library/reading-reflection'
+import { JournalSection } from '@/components/library/reading-journal'
+import { useCacheOwner } from '@/lib/offline/owner'
+import { readingItemLabels, type ReadingItemView } from '@/lib/reading/items'
+export default function ReadingItemPage() {
+  const params = useParams(), id = String(params.id), owner = useCacheOwner(), [item, setItem] = useState<ReadingItemView | null>(null), [error, setError] = useState(''), [loading, setLoading] = useState(true), [busy, setBusy] = useState(false), [reload, setReload] = useState(0)
+  const life = useRef<AbortController | null>(null), path = `/api/reading/items/${id}`
+  useEffect(() => { const controller = new AbortController(); life.current = controller; setItem(null); setLoading(true); setError(''); setBusy(false); if (owner) void fetch(path, { cache: 'no-store', signal: controller.signal }).then(async response => { const data = await response.json(); if (!response.ok) throw new Error(data.message || 'Could not load this reading record.'); if (!controller.signal.aborted) setItem(data.item) }).catch(error => { if (!controller.signal.aborted) setError(error.message) }).finally(() => { if (!controller.signal.aborted) setLoading(false) }); else setLoading(false); return () => controller.abort() }, [owner, path, reload])
+  const changed = useCallback(async () => { const signal = life.current?.signal; const response = await fetch(path, { cache: 'no-store', signal }); const data = await response.json(); if (!response.ok) throw new Error(data.message || 'Could not refresh this reading record.'); if (!signal?.aborted) setItem(data.item) }, [path])
+  async function plan() { if (!item || busy) return; const signal = life.current?.signal; setBusy(true); setError(''); try { const response = await fetch(path, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ version: item.version, readingStatus: 'UNREAD' }), signal }); const data = await response.json(); if (!response.ok) throw new Error(data.message || 'Could not plan another read.'); if (!signal?.aborted) setItem(data.item) } catch (error) { if (!signal?.aborted) setError(error instanceof Error ? error.message : 'Could not save this change.') } finally { if (!signal?.aborted) setBusy(false) } }
+  return <div className="max-w-3xl mx-auto px-5 sm:px-8 pt-3 pb-6 space-y-5"><Link className="underline text-sm" href="/library/reading">Back to other reading</Link>{loading && <p role="status">Loading reading record…</p>}{error && <p role="alert">{error} <button className="underline" onClick={() => setReload(value => value + 1)}>Reload</button></p>}{item && <><header className="flex gap-4"><BookCover url={item.coverUrl} title={item.work.title} /><div><h1 className="text-2xl">{item.work.title}</h1><p>{item.work.authorName}</p><p className="text-sm">{readingItemLabels[item.format]} · {readingItemLabels[item.access]} · {item.readingStatus}</p><p className="text-xs">Separate reading record · No owned physical copy added</p></div></header><section className="shopping-check space-y-3"><h2>Reading progress</h2><ReadingTracker bookId={item.id} basePath={path} unit={item.format === 'AUDIO' ? 'minutes' : 'pages'} status={item.readingStatus} onChanged={changed} />{!['READING','UNREAD'].includes(item.readingStatus) && <Button size="sm" variant="secondary" disabled={busy} onClick={() => void plan()}>Plan a new read</Button>}</section><ReflectionSection bookId={item.id} basePath={path} onSaved={changed} /><JournalSection bookId={item.id} /></>}</div>
+}

@@ -13,6 +13,7 @@ export type ActivityQuarter = ActivityTotals & { quarter: number; state: 'comple
 export type ActivityDay = { day: string; pages: number; entries: number; finished: FinishedRead[]; books: { bookId: string; title: string; author: string; pages: number }[] };
 export type ReadingActivity = {
   year: number; timeZone: string; currentYear: number; currentQuarter: number; availableYears: number[];
+  listeningMinutes?: number;
   totals: ActivityTotals; months: ActivityMonth[]; quarters: ActivityQuarter[]; days?: ActivityDay[]; undatedReadBooks: number; generatedAt: string;
 };
 export function validTimeZone(value: string) {
