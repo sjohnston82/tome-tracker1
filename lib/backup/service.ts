@@ -1,3 +1,4 @@
+import { isInventory, remapInventory } from '@/lib/library/inventory';
 import { GOODREADS_IDS, remapGoodreadsIds } from '@/lib/import/goodreads/identity';
 import { OWNED_FEEDBACK, remapOwnedFeedback } from '@/lib/recommendations/owned';
 import { MANAGEMENT_DATASET, remapManagementState } from '@/lib/series/management-state';
@@ -42,7 +43,7 @@ export async function restoreBackup(userId: string, input: unknown) {
     await tx.readingLog.createMany({ data: backup.logs.map(l => ({ ...l, id: randomUUID(), sessionId: sessions.get(l.sessionId)! })) });
     await tx.journalEntry.createMany({ data: backup.journal.map(note => ({ ...note, id: randomUUID(), userId, bookId: note.bookId ? books.get(note.bookId)! : null, bookKey: books.get(note.bookKey) ?? note.bookKey, sessionId: note.sessionId ? sessions.get(note.sessionId)! : null, sessionKey: note.sessionKey ? sessions.get(note.sessionKey) ?? note.sessionKey : null })) });
     await tx.readingReflection.createMany({ data: backup.reflections.map(r => ({ ...r, id: randomUUID(), userId, workId: works.get(r.workId)!, sessionId: r.sessionId ? sessions.get(r.sessionId)! : null, readKey: sessions.get(r.readKey) ?? r.readKey })) });
-    await tx.collectionImport.createMany({ data: backup.imports.map(i => ({ ...i, id: randomUUID(), userId, manifest: i.manifest === null ? Prisma.JsonNull : i.manifest, report: i.dataset === GOODREADS_IDS ? remapGoodreadsIds(i.report, books) : i.dataset === OWNED_FEEDBACK ? remapOwnedFeedback(i.report, books) : i.dataset === UP_NEXT_DATASET ? remapUpNext(i.report, books) : i.dataset === MANAGEMENT_DATASET ? remapManagementState(i.report, series, works) : i.dataset === OWNERSHIP_DATASET ? remapOwnershipReport(i.report, works, books) : i.report === null ? Prisma.JsonNull : i.report })) });
+    await tx.collectionImport.createMany({ data: backup.imports.map(i => ({ ...i, id: randomUUID(), userId, manifest: i.manifest === null ? Prisma.JsonNull : i.manifest, report: isInventory(i.dataset) ? remapInventory(i.report, books) : i.dataset === GOODREADS_IDS ? remapGoodreadsIds(i.report, books) : i.dataset === OWNED_FEEDBACK ? remapOwnedFeedback(i.report, books) : i.dataset === UP_NEXT_DATASET ? remapUpNext(i.report, books) : i.dataset === MANAGEMENT_DATASET ? remapManagementState(i.report, series, works) : i.dataset === OWNERSHIP_DATASET ? remapOwnershipReport(i.report, works, books) : i.report === null ? Prisma.JsonNull : i.report })) });
   }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable, timeout: 60000 }));
   return { books: backup.books.length, logs: backup.logs.length };
 }
