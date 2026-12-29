@@ -60,6 +60,8 @@ jobs:
           cache: npm
       - run: npm ci --no-audit --no-fund
       - run: npx prisma migrate deploy
+      - name: Verify reviewed migration preservation guard
+        run: node scripts/verified-migrate.cjs
       # Files share one Postgres instance. Keep explicit in-file concurrency tests,
       # but avoid unrelated serializable transactions exhausting each other's retries.
       - run: npx vitest run __tests__/database --no-file-parallelism
