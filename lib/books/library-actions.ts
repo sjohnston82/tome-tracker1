@@ -38,7 +38,7 @@ export async function libraryAction(userId: string, input: z.infer<typeof action
     const changes = libraryPatchData(input.changes);
     const updated = [];
     for (const book of books) {
-      if (changes.readingStatus && changes.readingStatus !== book.readingStatus && [changes.readingStatus, book.readingStatus].some(status => ['PAUSED', 'DNF'].includes(status)) && await tx.readingSession.findFirst({ where: { bookId: book.id, finishedAt: null } })) throw new LibraryActionError('Use Reading progress to pause, stop or resume a tracked read.');
+      if (changes.readingStatus && changes.readingStatus !== book.readingStatus && [changes.readingStatus, book.readingStatus].some(status => ['PAUSED', 'DNF'].includes(status)) && await tx.readingSession.findFirst({ where: { bookId: book.id, finishedAt: null, finishedOn: null } })) throw new LibraryActionError('Use Reading progress to pause, stop or resume a tracked read.');
       if (changes.loanedAt && !('loanedTo' in changes ? changes.loanedTo : book.loanedTo)) throw new LibraryActionError('A loan date requires a borrower.', 400);
       if (('purchasePrice' in changes ? changes.purchasePrice : book.purchasePrice) != null && !('currency' in changes ? changes.currency : book.currency)) throw new LibraryActionError('A recorded price requires a currency.', 400);
       updated.push(await tx.book.update({ where: { id: book.id, userId }, data: { ...changes, updatedAt: new Date(Math.max(Date.now(), book.updatedAt.getTime() + 1)) }, include: { author: true } }));

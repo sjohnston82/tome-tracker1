@@ -5,6 +5,7 @@ import { bookSearchSuggestions } from '@/lib/books/search-suggestions';
 import { useRef, useState } from "react";
 import { useCacheOwner } from '@/lib/offline/owner';
 import { useLibraryMemory } from '@/lib/hooks/use-library-memory';
+import { filterValues, matchesLibraryFilters } from '@/lib/library/saved-filters';
 import { LibraryFilters } from '@/components/library/library-filters';
 import { ManualAddDialog } from '@/components/library/manual-add-dialog';
 import { BookDetailsDialog } from '@/components/library/book-details-dialog';
@@ -39,12 +40,8 @@ export default function LibraryPage() {
   const locations = [...new Set(books.map(book => book.shelfLocation).filter(Boolean))] as string[];
 
 
-  const filteredAuthors = authors.map(author => ({ ...author, books: author.books.filter((book: any) =>
-    (author.name.toLowerCase().includes(search.toLowerCase()) || book.title.toLowerCase().includes(search.toLowerCase())) &&
-    (memory.value.status === 'all' || (book.readingStatus ?? 'UNKNOWN') === memory.value.status) &&
-    (memory.value.location === 'all' || book.shelfLocation === memory.value.location) &&
-    (memory.value.availability === 'all' || (memory.value.availability === 'loan' ? !!book.loanedTo : !book.loanedTo))
-  ) })).filter(author => author.books.length > 0);
+  const rules = filterValues.parse(memory.value);
+  const filteredAuthors = authors.map(author => ({ ...author, books: author.books.filter((book: any) => matchesLibraryFilters(book, author.name, rules)) })).filter(author => author.books.length > 0);
 
   if (loading && !authors.length && !manualAdd && !openBook) {
     return <BrandedLoading />;
@@ -102,7 +99,7 @@ export default function LibraryPage() {
         value={search}
         onValueChange={setSearch}
       />
-      <LibraryFilters key={owner} value={memory.value} locations={locations} onChange={memory.update} />
+      <LibraryFilters key={owner} value={memory.value} locations={locations} genres={[...new Set(books.flatMap(book => book.genres ?? []))] as string[]} tags={[...new Set(books.flatMap(book => book.tags ?? []))] as string[]} onChange={memory.update} />
       </div>
       <div className="library-toolbar flex flex-wrap items-center justify-between gap-4">
       <div role="group" aria-label="Library view" className="inline-flex p-1 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900">

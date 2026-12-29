@@ -1,10 +1,10 @@
 'use client';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-type Filters = { search: string; status: string; location: string; availability: string; groupBySeries: boolean | null; expandedAuthors: string[] | null };
-const defaults: Filters = { search: '', status: 'all', location: 'all', availability: 'all', groupBySeries: null, expandedAuthors: null };
+type Filters = { search: string; status: string; location: string; availability: string; genre: string; tag: string; groupBySeries: boolean | null; expandedAuthors: string[] | null };
+const defaults: Filters = { search: '', status: 'all', location: 'all', availability: 'all', genre: 'all', tag: 'all', groupBySeries: null, expandedAuthors: null };
 export function parseLibraryMemory(value: unknown): Filters & { y: number } {
   const v = value && typeof value === 'object' ? value as Record<string, unknown> : {};
-  return { search: typeof v.search === 'string' ? v.search.slice(0, 300) : '', status: ['all', 'READ', 'UNREAD', 'READING', 'UNKNOWN', 'PAUSED', 'DNF'].includes(String(v.status)) ? String(v.status) : 'all', location: typeof v.location === 'string' ? v.location.slice(0, 200) : 'all', availability: ['all', 'home', 'loan'].includes(String(v.availability)) ? String(v.availability) : 'all', groupBySeries: typeof v.groupBySeries === 'boolean' ? v.groupBySeries : null, expandedAuthors: Array.isArray(v.expandedAuthors) ? v.expandedAuthors.filter((id): id is string => typeof id === 'string').slice(0, 10000) : null, y: typeof v.y === 'number' && Number.isFinite(v.y) ? Math.max(0, Math.min(v.y, 1_000_000)) : 0 };
+  return { search: typeof v.search === 'string' ? v.search.slice(0, 300) : '', status: ['all', 'READ', 'UNREAD', 'READING', 'UNKNOWN', 'PAUSED', 'DNF'].includes(String(v.status)) ? String(v.status) : 'all', location: typeof v.location === 'string' ? v.location.slice(0, 200) : 'all', availability: ['all', 'home', 'loan'].includes(String(v.availability)) ? String(v.availability) : 'all', genre: typeof v.genre === 'string' ? v.genre.slice(0, 100) : 'all', tag: typeof v.tag === 'string' ? v.tag.slice(0, 50) : 'all', groupBySeries: typeof v.groupBySeries === 'boolean' ? v.groupBySeries : null, expandedAuthors: Array.isArray(v.expandedAuthors) ? v.expandedAuthors.filter((id): id is string => typeof id === 'string').slice(0, 10000) : null, y: typeof v.y === 'number' && Number.isFinite(v.y) ? Math.max(0, Math.min(v.y, 1_000_000)) : 0 };
 }
 export function useLibraryMemory(owner: string | null, loaded: boolean) {
   const key = `tome-library-view:${owner ?? 'guest'}`;

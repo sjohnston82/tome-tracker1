@@ -24,7 +24,8 @@ describe('Goodreads transactional imports', () => {
     expect(applied.actualStatuses).toEqual({ PAUSED: 0, DNF: 1, READ: 2, UNREAD: 1, READING: 1, UNKNOWN: 0 });
     expect(await prisma.book.count({ where: { userId: owner } })).toBe(5);
     expect(await prisma.wishlistItem.count({ where: { userId: owner } })).toBe(1);
-    expect(await prisma.readingSession.count({ where: { book: { userId: owner } } })).toBe(0);
+    expect(await prisma.readingSession.count({ where: { book: { userId: owner } } })).toBe(2);
+    expect(await prisma.readingLog.count({ where: { session: { book: { userId: owner } } } })).toBe(0);
     const rerun = await previewGoodreads(owner, input);
     expect(rerun.summary).toMatchObject({ library: 0, wishlist: 0, review: 0 });
     await applyGoodreads(owner, rerun.token);
@@ -37,7 +38,8 @@ describe('Goodreads transactional imports', () => {
     const [a, b] = await Promise.all([applyGoodreads(owner, report.token), applyGoodreads(owner, report.token)]);
     expect(a).toEqual(b); expect(a.actualStatuses).toEqual({ PAUSED: 0, DNF: 1, READ: 1, UNREAD: 0, READING: 1, UNKNOWN: 0 });
     const books = await prisma.book.findMany({ where: { userId: owner }, include: { readingSessions: true } });
-    expect(books).toHaveLength(3); expect(books.every(book => book.readingSessions.length === 0)).toBe(true);
+    expect(books).toHaveLength(3); expect(books.flatMap(book => book.readingSessions)).toHaveLength(1);
+    expect(books.flatMap(book => book.readingSessions)[0]).toMatchObject({ finishedAt: null, finishedOn: '2024-02-01', source: 'goodreads' });
     expect(books.find(book => book.title === 'First Book')).toMatchObject({ isbn13: '9780553579901', publicationYear: 1952, seriesName: 'A Series', seriesNumber: 0, readingStatus: 'READ' });
     expect(await prisma.wishlistItem.count({ where: { userId: owner, title: 'Wanted Book' } })).toBe(1);
     expect(books.some(book => ['Borrowed Book', 'Wanted Book'].includes(book.title))).toBe(false);

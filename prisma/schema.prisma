@@ -130,6 +130,9 @@ model ReadingSession {
   startedAt    DateTime? @map("started_at")
   trackedAt    DateTime @default(now()) @map("tracked_at")
   finishedAt   DateTime? @map("finished_at")
+  finishedOn   String? @map("finished_on")
+  source       String @default("manual")
+  importKey    String? @map("import_key")
   version      Int @default(0)
   stateEvents  Json @default("[]") @map("state_events")
   book         Book @relation(fields: [bookId], references: [id], onDelete: Cascade)
@@ -137,6 +140,7 @@ model ReadingSession {
   reflections  ReadingReflection[]
   journalEntries JournalEntry[]
   @@index([bookId, trackedAt])
+  @@unique([bookId, importKey])
   @@map("reading_sessions")
 }
 

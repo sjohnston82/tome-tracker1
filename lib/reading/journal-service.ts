@@ -11,7 +11,7 @@ function replay(prior: JournalEntry, input: Extract<z.infer<typeof journalInput>
 export async function getJournal(userId: string, raw: z.infer<typeof journalQuery>, exporting = false) {
   const input = journalQuery.parse(raw)
   return prisma.$transaction(async tx => {
-    const book = input.bookId ? await tx.book.findFirst({ where: { id: input.bookId, userId }, select: { title: true, readingSessions: { select: { id: true, finishedAt: true, trackedAt: true }, orderBy: [{ trackedAt: 'desc' }, { id: 'desc' }], take: 100 } } }) : null
+    const book = input.bookId ? await tx.book.findFirst({ where: { id: input.bookId, userId }, select: { title: true, readingSessions: { select: { id: true, finishedAt: true, finishedOn: true, trackedAt: true }, orderBy: [{ trackedAt: 'desc' }, { id: 'desc' }], take: 100 } } }) : null
     if (input.bookId && !book) throw new ReadingError(404, 'Book not found.')
     if (input.cursor && !await tx.journalEntry.findFirst({ where: { id: input.cursor, userId } })) throw new ReadingError(400, 'This journal page is no longer available. Refresh your search.')
     const entries = await tx.journalEntry.findMany({ where: { userId, deletedAt: null, ...(input.bookId ? { bookId: input.bookId } : {}), ...(input.kind !== 'all' ? { kind: input.kind } : {}), ...(input.q ? { OR: [{ text: { contains: input.q, mode: 'insensitive' } }, { title: { contains: input.q, mode: 'insensitive' } }, { authorName: { contains: input.q, mode: 'insensitive' } }, { chapter: { contains: input.q, mode: 'insensitive' } }] } : {}) }, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], take: exporting ? 20001 : 51, ...(input.cursor && !exporting ? { cursor: { id: input.cursor }, skip: 1 } : {}) })

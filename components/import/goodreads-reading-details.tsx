@@ -1,0 +1,28 @@
+'use client'
+import { useEffect, useState } from 'react'
+import { Button } from '@/components/ui/button'
+import { useCacheOwner } from '@/lib/offline/owner'
+import type { GoodreadsRow, GoodreadsDraft } from '@/lib/import/goodreads/model'
+import type { DetailReport, ReadingDetails } from '@/lib/import/goodreads/details'
+const defaults: ReadingDetails = { sourceId: '', rating: '', review: '', privateNotes: '', shelves: '', dateRead: '', dateAdded: '', readCount: '', pageCount: '' }
+const fields = { sourceId: 'Goodreads book ID', rating: 'Personal rating (0 means unrated)', dateRead: 'Last finish date (YYYY/MM/DD)', dateAdded: 'Goodreads added date', readCount: 'Source read count', pageCount: 'Edition page count', shelves: 'Custom shelves (comma-separated)', review: 'Your review', privateNotes: 'Your private notes' }
+export function GoodreadsReadingFields({ row, disabled, onChange }: { row: GoodreadsRow; disabled: boolean; onChange: (readingDetails: ReadingDetails) => void }) {
+  const value = { ...defaults, ...row.readingDetails }
+  return <details><summary className="text-sm cursor-pointer">Ratings, dates, notes and custom shelves</summary><div className="space-y-3 mt-3">{Object.entries(fields).map(([field, label]) => <label className="block text-sm" key={field}>{label} row {row.row}{field === 'review' || field === 'privateNotes' ? <textarea className="block w-full border rounded-lg p-2 mt-1" rows={3} maxLength={1000000} disabled={disabled} value={value[field]} onChange={event => onChange({ ...value, [field]: event.target.value })} /> : <input className="block w-full border rounded-lg p-2 mt-1" maxLength={field === 'shelves' ? 5000 : 100} disabled={disabled} value={value[field as keyof ReadingDetails]} onChange={event => onChange({ ...value, [field]: event.target.value })} />}</label>)}<p className="text-xs text-gray-500">Only supplied full calendar dates can become dated completions. Partial dates and source reread counts are preserved without inventing missing sessions.</p></div></details>
+}
+export function GoodreadsDetailReport({ value, applied }: { value?: DetailReport; applied: boolean }) {
+  if (!value) return null
+  return <div className="space-y-2 text-sm"><p>{applied ? 'Reading details imported' : 'Reading details to add'}: {value.ratings} ratings · {value.reviews} reviews · {value.dates} calendar finish dates · {value.notes} private journal notes · {value.tagBooks} books with custom tags</p>{!!value.issues.length && <details><summary className="cursor-pointer">{value.issues.length} reading details to review — saved values are kept</summary><ul className="space-y-3 mt-3">{value.issues.map((issue, index) => <li key={index}><strong>Row {issue.row}: {issue.title}</strong><p>{issue.message}</p></li>)}</ul></details>}</div>
+}
+export function SavedGoodreadsSource({ disabled }: { disabled: boolean }) {
+  const owner = useCacheOwner()
+  const [open, setOpen] = useState(false), [dataset, setDataset] = useState(''), [data, setData] = useState<{ sources: { dataset: string; updatedAt: string }[]; saved: { draft: GoodreadsDraft; report: unknown } | null } | null>(null), [error, setError] = useState(''), [limit, setLimit] = useState(25)
+  useEffect(() => { setOpen(false); setDataset(''); setData(null); setError(''); setLimit(25) }, [owner])
+  useEffect(() => {
+    if (!open || !owner) return
+    const controller = new AbortController(); setError(''); setData(null)
+    fetch(`/api/import/goodreads${dataset ? `?dataset=${encodeURIComponent(dataset)}` : ''}`, { cache: 'no-store', signal: controller.signal }).then(async response => { const value = await response.json(); if (!response.ok) throw new Error(value.message ?? 'Unable to load saved source details.'); if (!controller.signal.aborted) setData(value) }).catch(error => { if (!controller.signal.aborted) setError(error instanceof Error ? error.message : 'Unable to load saved source details.') })
+    return () => controller.abort()
+  }, [open, owner, dataset])
+  return <section className="space-y-3"><Button type="button" size="sm" variant="secondary" disabled={disabled} onClick={() => setOpen(value => !value)}>{open ? 'Hide saved source details' : 'Review saved Goodreads source details'}</Button>{open && <div className="shopping-check space-y-3">{error && <p role="alert">{error}</p>}{data && <><label className="block text-sm">Saved Goodreads import<select className="block border rounded-lg p-2 mt-1" value={dataset} onChange={event => { setDataset(event.target.value); setLimit(25) }}><option value="">Latest preview or import</option>{data.sources.filter(source => source.dataset !== 'goodreads-import:preview').map(source => <option key={source.dataset} value={source.dataset}>Saved {new Date(source.updatedAt).toLocaleString()}</option>)}</select></label>{!data.saved ? <p>No Goodreads source has been saved yet.</p> : <><p className="text-sm">Preserved source: {data.saved.draft.fileName}. These values are read-only and do not overwrite your books. Open a book’s rating, journal or reading history to make a deliberate correction.</p>{data.saved.draft.rows.slice(0, limit).map(row => <details key={row.row}><summary className="cursor-pointer text-sm">Source row {row.row}: {row.title}</summary><dl className="text-sm mt-2 space-y-2">{Object.entries(row.readingDetails ?? {}).map(([key, value]) => <div key={key}><dt className="font-medium">{fields[key as keyof ReadingDetails] ?? key}</dt><dd className="whitespace-pre-wrap break-words">{value || '(not supplied)'}</dd></div>)}</dl></details>)}{data.saved.draft.rows.length > limit && <Button size="sm" variant="secondary" onClick={() => setLimit(value => value + 25)}>Show more source rows</Button>}</>}</>}</div>}</section>
+}

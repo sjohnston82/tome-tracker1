@@ -32,4 +32,14 @@ describe('Goodreads file upload over HTTP', () => {
     expect(await prisma.book.count({ where: { userId: owner } })).toBe(3); expect(await prisma.wishlistItem.count({ where: { userId: owner } })).toBe(1);
     expect(await prisma.book.count({ where: { userId: other } })).toBe(0);
   });
+  it('keeps saved source details private and validates source selection', async () => {
+    const endpoint = `${base}/api/import/goodreads`;
+    expect((await fetch(endpoint)).status).toBe(401);
+    const saved = await fetch(endpoint, { headers: { Cookie: cookie } });
+    expect(saved.status).toBe(200); expect(saved.headers.get('cache-control')).toBe('private, no-store');
+    const own = await saved.json(); expect(own.saved.draft.rows.length).toBeGreaterThan(0);
+    const isolated = await fetch(endpoint, { headers: { Cookie: otherCookie } });
+    expect(await isolated.json()).toMatchObject({ sources: [], saved: null });
+    expect((await fetch(`${endpoint}?dataset=tome:reading-goals:2024`, { headers: { Cookie: cookie } })).status).toBe(400);
+  });
 });

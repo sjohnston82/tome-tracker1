@@ -2,10 +2,11 @@ export type ActivitySession = {
   id: string;
   baselinePage: number;
   finishedAt: string | null;
+  dateOnly?: boolean;
   book: { id: string; title: string; author: { name: string } };
   logs: { id: string; page: number; occurredAt: string; createdAt: string }[];
 };
-export type FinishedRead = { sessionId: string; bookId: string; title: string; author: string; finishedAt: string; day: string };
+export type FinishedRead = { sessionId: string; bookId: string; title: string; author: string; finishedAt: string; day: string; dateOnly?: boolean };
 export type ActivityTotals = { pages: number; books: number; completedReads: number; activeDays: number; entries: number };
 export type ActivityMonth = ActivityTotals & { month: number; label: string };
 export type ActivityQuarter = ActivityTotals & { quarter: number; state: 'complete' | 'in-progress' | 'upcoming'; finished: FinishedRead[]; busiestMonth: ActivityMonth | null; averagePagesPerActiveDay: number | null };
@@ -50,9 +51,9 @@ export function buildReadingActivity(sessions: ActivitySession[], year: number, 
       book.pages += delta;
       if (delta > 0) month.days.add(day.day);
     }
-    if (session.finishedAt && new Date(session.finishedAt).getTime() <= now.getTime()) {
-      const day = date(session.finishedAt); years.add(day.year);
-      if (day.year === year) { const read = { sessionId: session.id, bookId: session.book.id, title: session.book.title, author: session.book.author.name, finishedAt: session.finishedAt, day: day.day }; monthly[day.month - 1].finished.push(read); dayRecord(day.day).finished.push(read); }
+    if (session.finishedAt && (session.dateOnly ? session.finishedAt <= today.day : new Date(session.finishedAt).getTime() <= now.getTime())) {
+      const day = session.dateOnly ? { year: Number(session.finishedAt.slice(0, 4)), month: Number(session.finishedAt.slice(5, 7)), day: session.finishedAt } : date(session.finishedAt); years.add(day.year);
+      if (day.year === year) { const read = { sessionId: session.id, bookId: session.book.id, title: session.book.title, author: session.book.author.name, finishedAt: session.finishedAt, day: day.day, ...(session.dateOnly ? { dateOnly: true } : {}) }; monthly[day.month - 1].finished.push(read); dayRecord(day.day).finished.push(read); }
     }
   }
   const summarize = (items: typeof monthly): ActivityTotals => ({ pages: items.reduce((n, item) => n + item.pages, 0), entries: items.reduce((n, item) => n + item.entries, 0), books: new Set(items.flatMap(item => item.finished.map(read => read.bookId))).size, completedReads: items.reduce((n, item) => n + item.finished.length, 0), activeDays: new Set(items.flatMap(item => [...item.days])).size });

@@ -1,11 +1,12 @@
+import type { DetailReport } from './details';
 import { normalizedExcelRow, type DraftRow } from '../excel/model';
 import { planExcelImport, libraryFingerprint, type ExistingExcelBook, type ExcelReportRow } from '../excel/plan';
 import type { GoodreadsDraft } from './model';
 import { wishlistIdentity } from '@/lib/wishlist/validation';
 import { createHash } from 'node:crypto';
 export type ExistingWish = { id: string; title: string; authorName: string; identity: string; isbn13: string | null; updatedAt: Date };
-export type GoodreadsReport = { token: string; applied: boolean; ready: boolean; rows: (ExcelReportRow & { destination: string })[]; summary: { library: number; wishlist: number; reused: number; skipped: number; duplicates: number; review: number; statuses: Record<string, number> }; actualStatuses?: Record<string, number> };
-export const goodreadsVersion = (books: ExistingExcelBook[], wishes: ExistingWish[], links: Record<string, string>) => createHash('sha256').update(JSON.stringify([libraryFingerprint(books), [...wishes].sort((a,b) => a.id.localeCompare(b.id)).map(item => [item.id, item.updatedAt]), Object.entries(links).sort(([a], [b]) => a.localeCompare(b))])).digest('hex');
+export type GoodreadsReport = { token: string; applied: boolean; ready: boolean; rows: (ExcelReportRow & { destination: string })[]; summary: { library: number; wishlist: number; reused: number; skipped: number; duplicates: number; review: number; statuses: Record<string, number> }; actualStatuses?: Record<string, number>; details?: DetailReport; actualDetails?: DetailReport };
+export const goodreadsVersion = (books: ExistingExcelBook[], wishes: ExistingWish[], links: Record<string, string>, detailsVersion = '') => createHash('sha256').update(JSON.stringify([libraryFingerprint(books), [...wishes].sort((a,b) => a.id.localeCompare(b.id)).map(item => [item.id, item.updatedAt]), Object.entries(links).sort(([a], [b]) => a.localeCompare(b)), ...(detailsVersion ? [detailsVersion] : [])])).digest('hex');
 export function planGoodreads(draft: GoodreadsDraft, books: ExistingExcelBook[], wishes: ExistingWish[], links: Record<string, string>) {
   const physical = planExcelImport({ ...draft, rows: draft.rows.filter(row => row.destination === 'library').map(({ destination: _d, shelf: _s, note: _n, ...row }): DraftRow => ({ ...row, owned: 'Yes', skip: false })) }, books, links);
   const summary: GoodreadsReport['summary'] = { library: physical.summary.add, wishlist: 0, reused: physical.summary.reuse, skipped: 0, duplicates: physical.summary.duplicates, review: physical.summary.review, statuses: physical.summary.expectedStatuses };
@@ -33,6 +34,14 @@ export function planGoodreads(draft: GoodreadsDraft, books: ExistingExcelBook[],
     if (physical.actions.some(action => ['add', 'reuse'].includes(action.result.action) && item.value.isbn13 && action.value.isbn13 === item.value.isbn13 && wishlistIdentity(action.value.title, action.value.authorName) !== item.identity)) {
       summary.review++; row.action = 'review'; row.messages = ['This ISBN is used for a different physical book in this import. Correct the ISBN or skip the row.'];
     } else { summary.duplicates++; row.action = 'duplicate'; row.messages = ['This book is included in My library in this import; it will not also be added to the wishlist.']; }
+  }
+  const sourceIds = new Map<string, string>();
+  for (const source of draft.rows.filter(row => row.destination === 'library' && row.readingDetails?.sourceId)) {
+    const key = source.readingDetails!.sourceId, action = physical.actions.find(action => action.source.row === source.row);
+    if (!action) continue;
+    const previous = sourceIds.get(key);
+    if (previous && previous !== action.key) { const result = rows.find(row => row.row === source.row)!; if (result.action !== 'review') summary.review++; result.action = 'review'; result.messages.push('This Goodreads book ID refers to conflicting physical editions. Correct or skip this row; the importer will not choose one.'); }
+    sourceIds.set(key, action.key);
   }
   return { physical, wishlistAdds, rows, summary, ready: summary.review === 0 && summary.library + summary.wishlist + summary.reused > 0 };
 }

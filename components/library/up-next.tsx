@@ -13,7 +13,7 @@ export function UpNext({ authors, onOpenBook }: { authors: Author[]; onOpenBook?
     const requestOwner = owner
     try { const response = await fetch('/api/reading/up-next', { cache: 'no-store' }); const data = await response.json(); if (!response.ok) throw new Error(data.message ?? 'Unable to load Up Next.'); if (scope.current === requestOwner) { setQueue(data); setError('') } } catch (error) { if (scope.current === requestOwner) setError(error instanceof Error ? error.message : 'Unable to load Up Next.') }
   }
-  useEffect(() => { setQueue(null); setSelected(''); setError(''); void load() }, [owner])
+  useEffect(() => { setQueue(null); setSelected(''); setError(''); setBusy(false); void load() }, [owner])
   async function save(ids: string[]) {
     if (busy || !queue) return
     const requestOwner = owner

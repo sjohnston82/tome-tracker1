@@ -35,7 +35,7 @@ describe('Goodreads request boundaries', () => {
     expect(mocks.preview).not.toHaveBeenCalled(); expect(mocks.apply).not.toHaveBeenCalled();
   });
   it('bounds requests and reports wrong files instead of treating Office zip bytes as JSON', async () => {
-    const oversized = req({ mode: 'apply', token }); oversized.headers.set('content-length', '5000000'); expect((await POST(oversized)).status).toBe(413);
+    const oversized = req({ mode: 'apply', token }); oversized.headers.set('content-length', '10000001'); expect((await POST(oversized)).status).toBe(413);
     const form = new FormData(); form.append('file', new File(['PK'], 'books.xlsx'));
     expect((await POST(new NextRequest('http://localhost/api/import/goodreads', { method: 'POST', body: form }))).status).toBe(400);
   });

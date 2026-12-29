@@ -3,9 +3,10 @@ import { draftSchema, rowSchema, ExcelImportError } from '../excel/model';
 import { parseCSVText } from '../parser';
 import { extractSeriesFromTitle } from '../goodreads';
 import { z } from 'zod';
+import { readingDetailsSchema } from './details';
 
-export const goodreadsRow = rowSchema.extend({ destination: z.enum(['library', 'wishlist', 'skip']), shelf: z.string().max(100), note: z.string().max(1000) });
-export const goodreadsDraft = draftSchema.safeExtend({ sheet: z.literal('Goodreads'), rows: z.array(goodreadsRow).min(1).max(5000) });
+export const goodreadsRow = rowSchema.extend({ destination: z.enum(['library', 'wishlist', 'skip']), shelf: z.string().max(100), note: z.string().max(1000), readingDetails: readingDetailsSchema.optional() });
+export const goodreadsDraft = draftSchema.safeExtend({ sheet: z.literal('Goodreads'), rows: z.array(goodreadsRow).min(1).max(5000), includeReadingDetails: z.boolean().optional(), detailFields: z.object({ ratings: z.boolean(), reviews: z.boolean(), notes: z.boolean(), tags: z.boolean(), dates: z.boolean() }).strict().optional() });
 export type GoodreadsDraft = z.infer<typeof goodreadsDraft>;
 export type GoodreadsRow = GoodreadsDraft['rows'][number];
 export async function parseGoodreads(text: string, fileName: string): Promise<GoodreadsDraft> {
@@ -27,7 +28,8 @@ export async function parseGoodreads(text: string, fileName: string): Promise<Go
     if (!status[shelf]) notes.push(`“${shelf || 'Blank shelf'}” is not a supported reading status; imported as Unknown unless you change it.`);
     if (Number(copies) > 1) notes.push('Goodreads records multiple owned copies. This row adds one edition; add distinct physical editions separately.');
     if (!owned && shelf !== 'to-read') notes.push('Not marked as owned in Goodreads. Choose My library only if you own a physical copy.');
-    return { row: index + 2, title: title.cleanTitle, authorName: [get('author'), ...get('additional authors').split(',').map(name => name.trim())].filter(Boolean).join(' / '), isbn: get('isbn13') || get('isbn'), readingStatus: status[shelf] ?? 'UNKNOWN', publicationYear: get('original publication year') || get('year published'), publisher: get('publisher'), seriesName: title.seriesName ?? '', seriesNumber: title.seriesNumber?.toString() ?? '', owned: 'Yes', skip: false, match: null, createSeparate: false, destination: owned ? 'library' : shelf === 'to-read' ? 'wishlist' : 'skip', shelf, note: notes.join(' ') };
+    const readingDetails = readingDetailsSchema.parse({ sourceId: get('book id'), rating: get('my rating'), review: get('my review'), privateNotes: get('private notes'), shelves: get('bookshelves'), dateRead: get('date read'), dateAdded: get('date added'), readCount: get('read count'), pageCount: get('number of pages') });
+    return { readingDetails, row: index + 2, title: title.cleanTitle, authorName: [get('author'), ...get('additional authors').split(',').map(name => name.trim())].filter(Boolean).join(' / '), isbn: get('isbn13') || get('isbn'), readingStatus: status[shelf] ?? 'UNKNOWN', publicationYear: get('original publication year') || get('year published'), publisher: get('publisher'), seriesName: title.seriesName ?? '', seriesNumber: title.seriesNumber?.toString() ?? '', owned: 'Yes', skip: false, match: null, createSeparate: false, destination: owned ? 'library' : shelf === 'to-read' ? 'wishlist' : 'skip', shelf, note: notes.join(' ') };
   });
-  return goodreadsDraft.parse({ fileName, hash: createHash('sha256').update(text).digest('hex'), sheet: 'Goodreads', rows });
+  return goodreadsDraft.parse({ fileName, hash: createHash('sha256').update(text).digest('hex'), sheet: 'Goodreads', rows, includeReadingDetails: true });
 }

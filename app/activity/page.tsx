@@ -19,7 +19,7 @@ function Totals({ totals }: { totals: ActivityTotals }) {
 }
 function FinishedBooks({ reads, timeZone }: { reads: FinishedRead[]; timeZone: string }) {
   if (!reads.length) return <p className="text-sm text-gray-500">No recorded completions in this period. Pages logged still count.</p>;
-  return <ul className="divide-y divide-gray-200 dark:divide-gray-700">{reads.map(read => <li key={read.sessionId} className="py-3 flex flex-wrap justify-between gap-x-6 gap-y-1"><div className="min-w-0"><Link className="font-medium text-blue-700 dark:text-blue-300 hover:underline break-words" href={`/library/book/${read.bookId}`}>{read.title}</Link><p className="text-sm text-gray-500 dark:text-gray-400">{read.author}</p></div><time dateTime={read.finishedAt} className="text-sm text-gray-500">{new Intl.DateTimeFormat(undefined, { timeZone, year: 'numeric', month: 'short', day: 'numeric' }).format(new Date(read.finishedAt))}</time></li>)}</ul>;
+  return <ul className="divide-y divide-gray-200 dark:divide-gray-700">{reads.map(read => <li key={read.sessionId} className="py-3 flex flex-wrap justify-between gap-x-6 gap-y-1"><div className="min-w-0"><Link className="font-medium text-blue-700 dark:text-blue-300 hover:underline break-words" href={`/library/book/${read.bookId}`}>{read.title}</Link><p className="text-sm text-gray-500 dark:text-gray-400">{read.author}</p></div><time dateTime={read.finishedAt} className="text-sm text-gray-500">{new Intl.DateTimeFormat(undefined, { timeZone: read.dateOnly ? 'UTC' : timeZone, year: 'numeric', month: 'short', day: 'numeric' }).format(new Date(read.finishedAt))}</time></li>)}</ul>;
 }
 export default function ActivityPage() {
   const userId = useCacheOwner();

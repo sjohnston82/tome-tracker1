@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input'
 import { readingProgress, type ProgressEntry, type ProgressSession } from '@/lib/reading/progress'
 import type { PageCountResult } from '@/lib/metadata/page-counts'
 import { useBookFormState } from './book-surface-state'
+import { isFinishedRead } from '@/lib/reading/dates';
 import { readingState } from '@/lib/reading/lifecycle'
 import { ReflectionSection } from './reading-reflection'
 
@@ -33,6 +34,7 @@ export function ReadingTracker({ bookId, status, onChanged }: { bookId: string; 
   const [time, setTime] = useState(localTime)
   const [note, setNote] = useState('')
   const [finish, setFinish] = useState(false)
+  const [dateDraft, setDateDraft] = useState('')
   const [stateReason, setStateReason] = useState('')
   const pending = useRef({ signature: '', id: '' })
   const totalTouched = useRef(false)
@@ -49,7 +51,7 @@ export function ReadingTracker({ bookId, status, onChanged }: { bookId: string; 
   const [editionOffset, setEditionOffset] = useState(0)
   const pageResultKey = useRef('')
   const initialBaseline = useRef(status === 'READING' ? '' : '0')
-  useBookFormState(!loading && (stateReason !== '' || showForm || newRead || (session ? total !== (session.totalPages?.toString() ?? '') || baseline !== String(session.baselinePage) : totalTouched.current || baseline !== initialBaseline.current)), busy)
+  useBookFormState(!loading && (stateReason !== '' || (!!session?.finishedOn && dateDraft !== session.finishedOn) || showForm || newRead || (session ? total !== (session.totalPages?.toString() ?? '') || baseline !== String(session.baselinePage) : totalTouched.current || baseline !== initialBaseline.current)), busy)
 
   useEffect(() => {
     initialBaseline.current = status === 'READING' ? '' : '0'
@@ -72,7 +74,7 @@ export function ReadingTracker({ bookId, status, onChanged }: { bookId: string; 
         const response = await fetch(`/api/books/${bookId}/reading`, { cache: 'no-store', signal: controller.signal })
         const data = await response.json()
         if (!response.ok) throw new Error(data.message ?? 'Unable to load the reading log.')
-        if (!controller.signal.aborted) { totalTouched.current = false; setSession(data.session); setTotal(data.session?.totalPages?.toString() ?? ''); setBaseline(data.session?.baselinePage?.toString() ?? (status === 'READING' ? '' : '0')) }
+        if (!controller.signal.aborted) { totalTouched.current = false; setSession(data.session); setDateDraft(data.session?.finishedOn ?? ''); setTotal(data.session?.totalPages?.toString() ?? ''); setBaseline(data.session?.baselinePage?.toString() ?? (status === 'READING' ? '' : '0')) }
       } catch (error) { if (!controller.signal.aborted) setError(error instanceof Error ? error.message : 'Unable to load the reading log.') }
       finally { if (!controller.signal.aborted) setLoading(false) }
     })()
@@ -124,6 +126,7 @@ export function ReadingTracker({ bookId, status, onChanged }: { bookId: string; 
     {browseEditions && session?.totalPages != null && <button type="button" className="block mt-3 text-blue-600 underline" disabled={busy} onClick={() => { setDraftTotal(String(session.totalPages)); setBrowseEditions(false); setEditionOffset(0); setLookupIsbn(null); setIsbnSearch('') }}>Keep current edition</button>}
   </div>
 
+  const completed = isFinishedRead(session)
   const progress = session ? readingProgress(session) : null
   const save = async (body: Record<string, unknown>) => {
     if (!online || busy) return
@@ -133,7 +136,7 @@ export function ReadingTracker({ bookId, status, onChanged }: { bookId: string; 
       const response = await fetch(`/api/books/${bookId}/reading`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
       const data = await response.json()
       if (!response.ok) throw new Error(data.message ?? 'Unable to save reading progress.')
-      setSession(data.session); setTotal(data.session.totalPages?.toString() ?? ''); setBaseline(String(data.session.baselinePage)); setShowForm(false); setNewRead(false); setBrowseEditions(false); setEditing(null); setPage(''); setTime(localTime()); setFinish(false); setNote(''); pending.current = { signature: '', id: '' }
+      setSession(data.session); setDateDraft(data.session?.finishedOn ?? ''); setTotal(data.session.totalPages?.toString() ?? ''); setBaseline(String(data.session.baselinePage)); setShowForm(false); setNewRead(false); setBrowseEditions(false); setEditing(null); setPage(''); setTime(localTime()); setFinish(false); setNote(''); pending.current = { signature: '', id: '' }
       setNotice('Reading log saved.')
       setStateReason('')
       setEditionOffset(0); setLookupIsbn(null); setIsbnSearch('')
@@ -160,6 +163,7 @@ export function ReadingTracker({ bookId, status, onChanged }: { bookId: string; 
     {error && <div role="alert" className="text-sm text-red-600">{error} <button type="button" className="underline" disabled={busy} onClick={() => { setShowForm(false); setReload(value => value + 1) }}>Refresh reading log</button></div>}
     {notice && <p role="status" className="text-sm text-green-700">{notice}</p>}
     {session && progress && <>
+      {!session.finishedOn && <>
       <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm"><strong>Page {progress.currentPage}{session.totalPages ? ` of ${session.totalPages}` : ''}</strong>{progress.percent !== null && <span>{progress.percent}%</span>}<span>{progress.pagesLogged} pages logged since your starting point</span></div>
       {session.totalPages ? <progress aria-label="Book page progress" className="book-page-progress w-full h-3" value={progress.currentPage} max={session.totalPages} /> : <div className="space-y-2">
         <div aria-hidden="true" className="h-3 rounded-full bg-gray-200 dark:bg-gray-700" />
@@ -167,9 +171,11 @@ export function ReadingTracker({ bookId, status, onChanged }: { bookId: string; 
         <button type="button" className="text-sm text-blue-600 underline" onClick={() => { if (pageSettings.current) { pageSettings.current.open = true; pageSettings.current.querySelectorAll<HTMLInputElement>('input[type="number"]')[1]?.focus(); pageSettings.current.scrollIntoView?.({ behavior: 'smooth', block: 'nearest' }) } }}>Set page count</button>
       </div>}
       <p className="text-xs text-gray-500">{progress.lastLog ? `Last update: ${displayTime(progress.lastLog.occurredAt)}` : `Starting point: page ${session.baselinePage} · ${displayTime(session.trackedAt)}`}</p>
+      </>}
+      {session.finishedOn && <div className="space-y-3"><p className="text-sm">Finished on {session.finishedOn} (calendar date only). No stopping-point history was supplied; pages are not estimated.</p><details><summary className="cursor-pointer text-sm">Correct imported finish date</summary><form className="space-y-2 mt-2" onSubmit={event => { event.preventDefault(); void save({ action: 'date', sessionId: session.id, version: session.version, finishedOn: dateDraft }) }}><Input label="Recorded finish date" type="date" min="1900-01-01" max="9999-12-31" required value={dateDraft} onChange={event => setDateDraft(event.target.value)} /><Button type="submit" size="sm" disabled={busy}>Save finish date correction</Button></form></details></div>}
       {session.finishedAt && <p className="text-sm text-green-700">Finished {displayTime(session.finishedAt)}</p>}
-      {session.finishedAt && <ReflectionSection key={session.id} label="Rate or reflect on this read (optional)" bookId={bookId} onSaved={onChanged} />}
-      {!session.finishedAt && <div className="space-y-3">
+      {completed && <ReflectionSection key={session.id} label={session.finishedOn ? 'Your overall rating & reflection (optional)' : 'Rate or reflect on this read (optional)'} bookId={bookId} onSaved={onChanged} />}
+      {!completed && <div className="space-y-3">
         {readingState(session.stateEvents) === 'READING' ? <>
           {!showForm && <div className="flex flex-wrap gap-2"><Button size="sm" disabled={busy} onClick={() => beginLog()}>Log progress</Button><Button size="sm" variant="secondary" disabled={busy} onClick={() => beginLog(true)}>Finish book</Button></div>}
           <details><summary className="text-sm cursor-pointer">Pause or stop this read</summary><div className="space-y-3 pt-3"><Input label="Reason (optional, private)" value={stateReason} maxLength={1000} onChange={event => setStateReason(event.target.value)} /><p className="text-xs text-gray-500">Your copy and logged pages are kept. Stopping does not count as finishing.</p><div className="flex gap-2"><Button size="sm" variant="secondary" disabled={busy || showForm} onClick={() => save({ action: 'state', sessionId: session.id, version: session.version, state: 'PAUSED', reason: stateReason })}>Pause reading</Button><Button size="sm" variant="secondary" disabled={busy || showForm} onClick={() => save({ action: 'state', sessionId: session.id, version: session.version, state: 'DNF', reason: stateReason })}>Did not finish</Button></div></div></details>
@@ -183,13 +189,13 @@ export function ReadingTracker({ bookId, status, onChanged }: { bookId: string; 
       </form>}
       <details className="text-sm"><summary className="cursor-pointer font-medium">Reading history ({session.logs.length} entries)</summary>
         {!!session.stateEvents?.length && <ul className="text-sm space-y-1 mt-3">{session.stateEvents.map((event, index) => <li key={index}>{event.state === 'PAUSED' ? 'Paused' : event.state === 'DNF' ? 'Stopped without finishing' : 'Resumed'} · {displayTime(event.occurredAt)}{event.reason && <p className="text-gray-500 break-words">{event.reason}</p>}</li>)}</ul>}
-        {!session.logs.length && <p className="text-gray-500 mt-2">Your starting page is a baseline. Log your next stopping point to begin recording pages.</p>}
+        {!session.logs.length && <p className="text-gray-500 mt-2">{session.finishedOn ? 'Only the imported finish date is recorded; no page history was supplied.' : 'Your starting page is a baseline. Log your next stopping point to begin recording pages.'}</p>}
         <ol className="mt-3 space-y-3 max-h-72 overflow-y-auto">{[...session.logs].reverse().slice(0, 30).map(entry => <li key={entry.id} className="border-b pb-2"><div>Page {entry.page} · {displayTime(entry.occurredAt)}{entry.isCompletion && ' · Finished'}</div>{entry.note && <p className="text-gray-500 break-words">{entry.note}</p>}<div className="flex flex-wrap gap-3 mt-1"><button disabled={busy} className="text-blue-600" onClick={() => beginLog(false, entry)}>Correct entry</button><button disabled={busy} className="text-red-600" onClick={() => save({ action: 'delete', sessionId: session.id, version: session.version, entryId: entry.id })}>{entry.isCompletion ? 'Remove completion and reopen book' : 'Remove entry'}</button></div></li>)}</ol>
         {session.logs.length > 30 && <p>Showing the latest 30 entries. All entries are retained.</p>}
       </details>
       <details ref={pageSettings} className="text-sm"><summary className="cursor-pointer">Page settings</summary><form className="space-y-3 mt-3" onSubmit={event => { event.preventDefault(); void save({ action: 'settings', sessionId: session.id, version: session.version, baselinePage: Number(baseline), totalPages: total ? Number(total) : null }) }}><div className="grid sm:grid-cols-2 gap-3"><Input label="Starting page" type="number" required min={0} max={1000000} value={baseline} onChange={event => setBaseline(event.target.value)} /><Input label="Total pages (optional)" type="number" min={1} max={1000000} value={total} onChange={event => setDraftTotal(event.target.value)} /></div>{pageCountHelp}<p className="text-xs text-gray-500">Use the page count of your physical edition to show the progress bar. Edition suggestions need your confirmation. Pages before the starting point are excluded from future page statistics.</p><Button size="sm" disabled={busy} type="submit">Save page settings</Button></form></details>
     </>}
-    {(!session || (session.finishedAt && newRead)) && !error && ['UNREAD', 'READING'].includes(status) && <form className="space-y-3" onSubmit={event => { event.preventDefault(); void save({ action: 'start', page: Number(baseline), totalPages: total ? Number(total) : null }) }}>
+    {(!session || (completed && newRead)) && !error && ['UNREAD', 'READING'].includes(status) && <form className="space-y-3" onSubmit={event => { event.preventDefault(); void save({ action: 'start', page: Number(baseline), totalPages: total ? Number(total) : null }) }}>
       <p className="text-sm text-gray-600 dark:text-gray-400">{status === 'READING' ? 'Already reading this book? Set your current page as a starting point. Earlier reading will not be estimated.' : 'Start tracking this unread book. Leave the starting page at 0 to record a new read from the beginning.'}</p>
       <div className="grid sm:grid-cols-2 gap-3"><Input label="Starting page" type="number" required min={0} max={1000000} value={baseline} onChange={event => setBaseline(event.target.value)} /><Input label="Total pages (optional)" type="number" min={1} max={1000000} value={total} onChange={event => setDraftTotal(event.target.value)} /></div>
       {pageCountHelp}
@@ -197,6 +203,6 @@ export function ReadingTracker({ bookId, status, onChanged }: { bookId: string; 
       <Button size="sm" disabled={busy} type="submit">{status === 'READING' ? 'Set starting point' : 'Start reading'}</Button>
     </form>}
     {!session && !error && !['UNREAD', 'READING'].includes(status) && <p className="text-sm text-gray-500">{status === 'READ' ? 'This book is already marked Read. Its historical completion date remains unknown; it is not added to dated reading statistics.' : 'Mark this book Unread or Currently Reading to begin tracking.'}</p>}
-    {session?.finishedAt && !newRead && ['UNREAD', 'READING'].includes(status) && <Button size="sm" variant="secondary" disabled={busy} onClick={() => { setBaseline('0'); setNewRead(true) }}>Start a new reading session</Button>}
+    {completed && !newRead && ['UNREAD', 'READING'].includes(status) && <Button size="sm" variant="secondary" disabled={busy} onClick={() => { setBaseline('0'); setNewRead(true) }}>Start a new reading session</Button>}
   </section>
 }
