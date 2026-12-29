@@ -5,7 +5,7 @@ import { bookSearchSuggestions } from '@/lib/books/search-suggestions';
 import Link from 'next/link'
 import { useUndo } from '@/components/library/undo-provider'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { checklistStats, ownedEditions, type ChecklistEntry, type ChecklistSeries } from '@/lib/series/checklist'
+import { checklistStats, isSeriesFullyOwned, ownedEditions, type ChecklistEntry, type ChecklistSeries } from '@/lib/series/checklist'
 import { Button } from '@/components/ui/button'
 import { isSeriesVisible } from '@/lib/series/shelf-preference'
 import { OwnershipReview } from '@/components/series/ownership-review'
@@ -31,6 +31,7 @@ export default function SeriesPage() {
   const [selected, setSelected] = useState<string | null>(null)
   const [search, setSearch] = useState('')
   const [showUnowned, setShowUnowned] = useState(false)
+  const [hideFullyOwned, setHideFullyOwned] = useState(false)
   const [managing, setManaging] = useState(false)
   const [filter, setFilter] = useState('all')
   const [loading, setLoading] = useState(true)
@@ -85,7 +86,7 @@ export default function SeriesPage() {
     try { const result = await operation() as { undo?: { token: string; expiresAt: string } } | undefined; if (result?.undo) offerUndo(result.undo, message); await reload(); setNotice(message) } catch (e) { setError(e instanceof Error ? e.message : 'Unable to save changes') } finally { setBusy(false) }
   }
   const current = series.find(s => s.id === selected)
-  const visibleSeries = series.filter(s => isSeriesVisible(s, { showUnowned, selected }) && (s.name.toLowerCase().includes(search.toLowerCase()) || s.entries.some(e => e.work.title.toLowerCase().includes(search.toLowerCase()) || e.work.authorName.toLowerCase().includes(search.toLowerCase()))))
+  const visibleSeries = series.filter(s => isSeriesVisible(s, { showUnowned, selected }) && (!hideFullyOwned || !isSeriesFullyOwned(s)) && (s.name.toLowerCase().includes(search.toLowerCase()) || s.entries.some(e => e.work.title.toLowerCase().includes(search.toLowerCase()) || e.work.authorName.toLowerCase().includes(search.toLowerCase()))))
   const ownershipSuggestions = [...new Map(series.flatMap(item => item.entries.flatMap(entry => (entry.ownershipLinks ?? []).filter(link => link.source === 'match').map(link => [`${entry.work.id}:${link.bookId}`, { seriesId: item.id, workId: entry.work.id }] as const)))).values()]
   const stats = current ? checklistStats(current) : null
   const entries = current?.entries.filter(entry => {
@@ -203,6 +204,7 @@ export default function SeriesPage() {
       <div className="space-y-4">
         <SearchInput aria-label="Search series, authors or titles" placeholder="Search series, authors or titles" value={search} onValueChange={setSearch} suggestions={[...series.map(item => ({ value: item.name, detail: 'Series' })), ...bookSearchSuggestions(series.flatMap(item => item.entries.map(entry => entry.work)))]} />
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={showUnowned} onChange={event => setShowUnowned(event.target.checked)} />Show series with no owned books</label>
+        <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={hideFullyOwned} onChange={event => setHideFullyOwned(event.target.checked)} />Hide fully owned series</label>
         <SeriesShelves series={visibleSeries} selected={selected} onSelect={chooseSeries} details={s => <>{selected === s.id && <section id={`series-details-${s.id}`} aria-label={`${s.name} checklist`} className="min-w-0 py-4">
         {current && stats ? <>
           <div className="border rounded-2xl p-6 mb-5 bg-white dark:bg-gray-900">
@@ -223,7 +225,7 @@ export default function SeriesPage() {
         </EditorDialog>}
 
 
-        {!visibleSeries.length && <p className="text-sm text-gray-500">No series found.</p>}
+        {!visibleSeries.length && <p className="text-sm text-gray-500">{hideFullyOwned ? 'No series match these filters. Fully owned series are hidden.' : 'No series found.'}</p>}
         <form className="border-t pt-4 space-y-2" onSubmit={e => { e.preventDefault(); perform(async () => { const result = await request<{ series: ChecklistSeries }>('/api/series', 'POST', { name: newName }); openManagement(result.series.id); setNewName('') }, 'Series created.') }}>
           <Input label="New series" required maxLength={250} value={newName} onChange={e => setNewName(e.target.value)} />
           <Button size="sm" disabled={busy || reviewBusy || !online || !newName.trim()} type="submit">Create series</Button>

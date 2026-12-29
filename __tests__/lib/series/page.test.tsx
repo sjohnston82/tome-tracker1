@@ -15,6 +15,23 @@ beforeEach(() => {
 })
 afterEach(() => { cleanup(); vi.unstubAllGlobals() })
 describe('series checklist interface', () => {
+  it('hides fully owned series, including omnibus contents, without hiding partial or empty checklists or writing data', async () => {
+    const complete: ChecklistSeries = { ...data, id: 'complete', name: 'Complete Series', entries: data.entries.map(entry => ({ ...entry, work: { ...entry.work, editions: [{ id: `copy-${entry.id}`, title: entry.work.title, readingStatus: 'UNREAD', isbn13: null }] } })) };
+    const empty: ChecklistSeries = { ...data, id: 'empty', name: 'Empty Series', entries: [] };
+    fetcher.mockImplementation(async (url: string) => ({ ok: true, status: 200, json: async () => url === '/api/series' ? { series: [data, complete, empty] } : { import: null } }));
+    render(<SeriesPage />);
+    fireEvent.click(await screen.findByRole('button', { name: /^Complete Series/ }));
+    fireEvent.click(screen.getByLabelText('Hide fully owned series'));
+    expect(screen.queryByRole('article', { name: 'Complete Series shelf' })).toBeNull();
+    expect(screen.queryByRole('region', { name: 'Complete Series checklist' })).toBeNull();
+    expect(screen.getByRole('article', { name: 'A Series shelf' })).toBeDefined();
+    fireEvent.click(screen.getByLabelText('Show series with no owned books'));
+    expect(screen.getByRole('article', { name: 'Empty Series shelf' })).toBeDefined();
+    expect(screen.queryByRole('article', { name: 'Complete Series shelf' })).toBeNull();
+    fireEvent.click(screen.getByLabelText('Hide fully owned series'));
+    expect(screen.getByRole('article', { name: 'Complete Series shelf' })).toBeDefined();
+    expect(fetcher.mock.calls.every(call => !call[1]?.method || call[1].method === 'GET')).toBe(true);
+  });
   it('opens a linked checklist once and allows normal selection afterward', async () => {
     window.history.replaceState({}, '', '/series?series=series-one')
     render(<SeriesPage />)

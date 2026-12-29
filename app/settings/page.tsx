@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTheme } from "@/lib/hooks/useTheme";
 import { useOfflineLibrary } from "@/lib/hooks/useOfflineLibrary";
+import { FeedbackSettings } from '@/components/settings/feedback-settings';
 import { Button } from "@/components/ui/button";
 
 import { PreferenceSettings, BackupSettings, SecuritySettings, OfflineCoverSettings, DiagnosticsSettings } from "@/components/settings/settings-extras";
@@ -82,6 +83,7 @@ export default function SettingsPage() {
       {message && <p role="status" className="mb-4 text-green-700 dark:text-green-300">{message}</p>}
 
       <div className="space-y-6">
+        <FeedbackSettings />
         <section className="bg-white dark:bg-gray-800 rounded-lg p-6">
           <h2 className="font-medium text-lg mb-4">Appearance</h2>
           {storageError && <p role="status" className="text-sm text-amber-700 mb-3">{storageError}</p>}

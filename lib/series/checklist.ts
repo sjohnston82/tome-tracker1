@@ -18,3 +18,8 @@ export function checklistStats(series: ChecklistSeries) {
   }
   return { total: series.entries.length, owned, missing: series.entries.length - owned, read }
 }
+
+export function isSeriesFullyOwned(series: ChecklistSeries): boolean {
+  const stats = checklistStats(series)
+  return stats.total > 0 && stats.missing === 0
+}
