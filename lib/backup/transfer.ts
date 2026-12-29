@@ -17,12 +17,13 @@ export type BookMatch = { sourceId: string; targetId: string }
 export class TransferError extends Error {}
 const canonical = (value: unknown): unknown => Array.isArray(value) ? value.map(canonical) : value !== null && typeof value === 'object' ? Object.fromEntries(Object.entries(value).sort(([a], [b]) => a.localeCompare(b)).map(([key, entry]) => [key, canonical(entry)])) : value
 export function backupFingerprint(backup: Backup): string {
-  const { exportedAt: _exportedAt, wishlist, reflections, journal, ...legacy } = backup
+  const { exportedAt: _exportedAt, wishlist, reflections, journal, loans, ...legacy } = backup
   // Preserve fingerprints stored before the optional wishlist field existed.
-  const compatible = { ...legacy, books: legacy.books.map(({ editionPages, ...book }) => ({ ...book, ...(editionPages !== null ? { editionPages } : {}) })), sessions: legacy.sessions.map(({ stateEvents, finishedOn, source, importKey, ...session }) => ({ ...session, ...(stateEvents.length ? { stateEvents } : {}), ...(finishedOn ? { finishedOn } : {}), ...(source !== 'manual' ? { source } : {}), ...(importKey ? { importKey } : {}) })) }
+  const compatible = { ...legacy, books: legacy.books.map(({ editionPages, loanDueOn, ...book }) => ({ ...book, ...(editionPages !== null ? { editionPages } : {}), ...(loanDueOn ? { loanDueOn } : {}) })), sessions: legacy.sessions.map(({ stateEvents, finishedOn, source, importKey, ...session }) => ({ ...session, ...(stateEvents.length ? { stateEvents } : {}), ...(finishedOn ? { finishedOn } : {}), ...(source !== 'manual' ? { source } : {}), ...(importKey ? { importKey } : {}) })) }
   const withReflections = reflections.length ? { ...compatible, reflections } : compatible
   const withJournal = journal.length ? { ...withReflections, journal } : withReflections
-  const data = wishlist.length ? { ...withJournal, wishlist } : withJournal
+  const withLoans = loans.length ? { ...withJournal, loans } : withJournal
+  const data = wishlist.length ? { ...withLoans, wishlist } : withLoans
   const normalized = Object.fromEntries(Object.entries(data).map(([key, value]) => [key, Array.isArray(value) ? [...value].sort((a, b) => JSON.stringify(canonical(a)).localeCompare(JSON.stringify(canonical(b)))) : value]))
   return createHash('sha256').update(JSON.stringify(canonical(normalized))).digest('hex')
 }
@@ -38,7 +39,7 @@ export function previewLibraryTransfer(input: unknown, target: Backup, matches: 
   // This workflow upgrades a legacy online library. Existing modern catalogs need a
   // separate, reviewed graph merge; never discard or silently replace their decisions.
   if (source.wishlist.length || target.wishlist.length) throw new TransferError('This legacy transfer does not merge wishlists. Use a full backup restore or a reviewed wishlist merge instead.')
-  if (target.works.length || target.series.length || target.entries.length || target.contents.length || target.sessions.length || target.logs.length || target.imports.length) throw new TransferError('Destination contains catalog or reading data. A reviewed catalog merge is required instead of this legacy transfer.')
+  if (target.loans.length || target.works.length || target.series.length || target.entries.length || target.contents.length || target.sessions.length || target.logs.length || target.imports.length) throw new TransferError('Destination contains catalog or reading data. A reviewed catalog merge is required instead of this legacy transfer.')
   if (source.imports.some(row => row.dataset === TRANSFER_DATASET)) throw new TransferError('Source already contains a transfer receipt. Review its migration lineage before transferring again.')
   if (new Set(matches.map(match => match.sourceId)).size !== matches.length || new Set(matches.map(match => match.targetId)).size !== matches.length) throw new TransferError('Book matches must be one-to-one.')
   const conflicts: { kind: string; sourceId: string; targetId: string; fields: string[] }[] = []
@@ -109,11 +110,12 @@ export async function applyLibraryTransfer(userId: string, input: unknown, optio
     await tx.bookContent.createMany({ data: source.contents.map(item => ({ bookId: books.get(item.bookId)!, workId: works.get(item.workId)! })) })
     await tx.readingSession.createMany({ data: source.sessions.map(item => ({ ...item, id: sessions.get(item.id)!, bookId: books.get(item.bookId)! })) })
     await tx.readingLog.createMany({ data: source.logs.map(item => ({ ...item, id: randomUUID(), sessionId: sessions.get(item.sessionId)! })) })
+    await tx.loan.createMany({ data: source.loans.map(loan => ({ ...loan, id: randomUUID(), userId, bookId: loan.bookId ? books.get(loan.bookId)! : null, bookKey: books.get(loan.bookKey) ?? loan.bookKey })) })
     await tx.journalEntry.createMany({ data: source.journal.map(note => ({ ...note, id: randomUUID(), userId, bookId: note.bookId ? books.get(note.bookId)! : null, bookKey: books.get(note.bookKey) ?? note.bookKey, sessionId: note.sessionId ? sessions.get(note.sessionId)! : null, sessionKey: note.sessionKey ? sessions.get(note.sessionKey) ?? note.sessionKey : null })) })
     await tx.readingReflection.createMany({ data: source.reflections.map(r => ({ ...r, id: randomUUID(), userId, workId: works.get(r.workId)!, sessionId: r.sessionId ? sessions.get(r.sessionId)! : null, readKey: sessions.get(r.readKey) ?? r.readKey })) })
     await tx.collectionImport.createMany({ data: source.imports.map(item => ({ ...item, id: randomUUID(), userId, manifest: item.manifest === null ? Prisma.JsonNull : item.manifest, report: isInventory(item.dataset) ? remapInventory(item.report, books) : item.dataset === GOODREADS_IDS ? remapGoodreadsIds(item.report, books) : item.dataset === OWNED_FEEDBACK ? remapOwnedFeedback(item.report, books) : item.dataset === UP_NEXT_DATASET ? remapUpNext(item.report, books) : item.dataset === MANAGEMENT_DATASET ? remapManagementState(item.report, series, works) : item.dataset === OWNERSHIP_DATASET ? remapOwnershipReport(item.report, works, books) : item.report === null ? Prisma.JsonNull : item.report })) })
     const after = await exportBackup(userId, tx)
-    if (after.books.length !== plan.finalBooks || after.works.length !== source.works.length || after.series.length !== source.series.length || after.entries.length !== source.entries.length || after.contents.length !== source.contents.length || after.sessions.length !== source.sessions.length || after.logs.length !== source.logs.length || after.reflections.length !== source.reflections.length || after.journal.length !== source.journal.length) throw new TransferError('Transfer reconciliation failed; all changes were rolled back.')
+    if (after.books.length !== plan.finalBooks || after.works.length !== source.works.length || after.series.length !== source.series.length || after.entries.length !== source.entries.length || after.contents.length !== source.contents.length || after.sessions.length !== source.sessions.length || after.logs.length !== source.logs.length || after.reflections.length !== source.reflections.length || after.journal.length !== source.journal.length || after.loans.length !== source.loans.length) throw new TransferError('Transfer reconciliation failed; all changes were rolled back.')
     // Validate the complete source graph, not just record counts.
     for (const book of source.books) {
       const saved = after.books.find(item => item.id === books.get(book.id))!
@@ -123,6 +125,7 @@ export async function applyLibraryTransfer(userId: string, input: unknown, optio
     }
     for (const item of source.logs) if (!after.logs.some(saved => saved.sessionId === sessions.get(item.sessionId) && saved.requestId === item.requestId && saved.page === item.page && saved.note === item.note && saved.occurredAt === item.occurredAt && saved.isCompletion === item.isCompletion)) throw new TransferError('Reading history did not reconcile; all changes were rolled back.')
     const equalFields = (saved: unknown, intended: unknown) => JSON.stringify(canonical(saved)) === JSON.stringify(canonical(intended))
+    for (const item of source.loans) if (!after.loans.some(saved => equalFields({ ...saved, id: item.id }, { ...item, bookId: item.bookId ? books.get(item.bookId) : null, bookKey: books.get(item.bookKey) ?? item.bookKey }))) throw new TransferError('Loan history failed reconciliation.');
     for (const item of source.journal) {
       const saved = after.journal.find(row => row.requestId === item.requestId)
       if (!saved || !equalFields(saved, { ...item, id: saved.id, bookId: item.bookId ? books.get(item.bookId) : null, bookKey: books.get(item.bookKey) ?? item.bookKey, sessionId: item.sessionId ? sessions.get(item.sessionId) : null, sessionKey: item.sessionKey ? sessions.get(item.sessionKey) ?? item.sessionKey : null })) throw new TransferError('Private journal failed reconciliation.')

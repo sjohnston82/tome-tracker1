@@ -23,6 +23,7 @@ model User {
   wishlist WishlistItem[]
   undoActions UndoAction[]
   reflections ReadingReflection[]
+  loans Loan[]
   journalEntries JournalEntry[]
 
   @@map("users")
@@ -97,6 +98,7 @@ model Book {
   currency        String?    @db.VarChar(3)
   personalNotes   String?    @map("personal_notes")
   loanedTo        String?    @map("loaned_to")
+  loanDueOn       String?    @map("loan_due_on")
   loanedAt        DateTime?  @map("loaned_at") @db.Date
   source          BookSource
   createdAt       DateTime   @default(now()) @map("created_at")
@@ -107,6 +109,7 @@ model Book {
   work   Work?  @relation(fields: [workId], references: [id], onDelete: SetNull)
   contents BookContent[]
   readingSessions ReadingSession[]
+  loans Loan[]
   journalEntries JournalEntry[]
 
   @@unique([userId, isbn13])
@@ -335,4 +338,22 @@ model UndoAction {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
   @@index([userId, expiresAt])
   @@map("undo_actions")
+}
+
+model Loan {
+  id String @id @default(uuid())
+  userId String @map("user_id")
+  bookId String? @map("book_id")
+  bookKey String @map("book_key")
+  title String
+  authorName String @map("author_name")
+  borrower String
+  loanedOn String? @map("loaned_on")
+  dueOn String? @map("due_on")
+  returnedAt DateTime? @map("returned_at")
+  recordedAt DateTime @default(now()) @map("recorded_at")
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  book Book? @relation(fields: [bookId], references: [id], onDelete: SetNull)
+  @@index([userId, bookKey])
+  @@map("loans")
 }

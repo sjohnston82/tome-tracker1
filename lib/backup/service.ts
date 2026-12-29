@@ -12,13 +12,13 @@ import { randomUUID } from 'node:crypto';
 
 export async function exportBackup(userId: string, client?: Prisma.TransactionClient): Promise<Backup> {
   const read = async (tx: Prisma.TransactionClient): Promise<Backup> => {
-    const [authors, works, books, series, entries, contents, sessions, logs, imports, wishlist, reflections, journal] = await Promise.all([
+    const [authors, works, books, series, entries, contents, sessions, logs, imports, wishlist, reflections, journal, loans] = await Promise.all([
       tx.author.findMany({ where: { userId } }), tx.work.findMany({ where: { userId } }), tx.book.findMany({ where: { userId } }), tx.series.findMany({ where: { userId } }),
       tx.seriesEntry.findMany({ where: { series: { userId } } }), tx.bookContent.findMany({ where: { book: { userId } } }), tx.readingSession.findMany({ where: { book: { userId } } }), tx.readingLog.findMany({ where: { session: { book: { userId } } } }), tx.collectionImport.findMany({ where: { userId } }),
-      tx.wishlistItem.findMany({ where: { userId } }), tx.readingReflection.findMany({ where: { userId } }), tx.journalEntry.findMany({ where: { userId } }),
+      tx.wishlistItem.findMany({ where: { userId } }), tx.readingReflection.findMany({ where: { userId } }), tx.journalEntry.findMany({ where: { userId } }), tx.loan.findMany({ where: { userId } }),
     ]);
     // Parsing deliberately excludes account IDs, credentials and any unknown fields.
-    return backupSchema.parse(JSON.parse(JSON.stringify({ format: 'tome-tracker-backup', version: 1, exportedAt: new Date().toISOString(), authors, works, books, series, entries, contents, sessions, logs, imports, wishlist, reflections, journal })));
+    return backupSchema.parse(JSON.parse(JSON.stringify({ format: 'tome-tracker-backup', version: 1, exportedAt: new Date().toISOString(), authors, works, books, series, entries, contents, sessions, logs, imports, wishlist, reflections, journal, loans })));
   };
   return client ? read(client) : prisma.$transaction(read, { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead, timeout: 30000 });
 }
@@ -41,6 +41,7 @@ export async function restoreBackup(userId: string, input: unknown) {
     await tx.bookContent.createMany({ data: backup.contents.map(c => ({ bookId: books.get(c.bookId)!, workId: works.get(c.workId)! })) });
     await tx.readingSession.createMany({ data: backup.sessions.map(s => ({ ...s, id: sessions.get(s.id)!, bookId: books.get(s.bookId)! })) });
     await tx.readingLog.createMany({ data: backup.logs.map(l => ({ ...l, id: randomUUID(), sessionId: sessions.get(l.sessionId)! })) });
+    await tx.loan.createMany({ data: backup.loans.map(loan => ({ ...loan, id: randomUUID(), userId, bookId: loan.bookId ? books.get(loan.bookId)! : null, bookKey: books.get(loan.bookKey) ?? loan.bookKey })) });
     await tx.journalEntry.createMany({ data: backup.journal.map(note => ({ ...note, id: randomUUID(), userId, bookId: note.bookId ? books.get(note.bookId)! : null, bookKey: books.get(note.bookKey) ?? note.bookKey, sessionId: note.sessionId ? sessions.get(note.sessionId)! : null, sessionKey: note.sessionKey ? sessions.get(note.sessionKey) ?? note.sessionKey : null })) });
     await tx.readingReflection.createMany({ data: backup.reflections.map(r => ({ ...r, id: randomUUID(), userId, workId: works.get(r.workId)!, sessionId: r.sessionId ? sessions.get(r.sessionId)! : null, readKey: sessions.get(r.readKey) ?? r.readKey })) });
     await tx.collectionImport.createMany({ data: backup.imports.map(i => ({ ...i, id: randomUUID(), userId, manifest: i.manifest === null ? Prisma.JsonNull : i.manifest, report: isInventory(i.dataset) ? remapInventory(i.report, books) : i.dataset === GOODREADS_IDS ? remapGoodreadsIds(i.report, books) : i.dataset === OWNED_FEEDBACK ? remapOwnedFeedback(i.report, books) : i.dataset === UP_NEXT_DATASET ? remapUpNext(i.report, books) : i.dataset === MANAGEMENT_DATASET ? remapManagementState(i.report, series, works) : i.dataset === OWNERSHIP_DATASET ? remapOwnershipReport(i.report, works, books) : i.report === null ? Prisma.JsonNull : i.report })) });
@@ -50,5 +51,5 @@ export async function restoreBackup(userId: string, input: unknown) {
 const csvCell = (input: unknown) => { let value = String(input ?? ''); if (/^[\s]*[=+@-]/.test(value) || /^[\t\r\n]/.test(value)) value = "'" + value; return '"' + value.replaceAll('"', '""') + '"'; };
 export function libraryCSV(backup: Backup) {
   const authors = new Map(backup.authors.map(a => [a.id, a.name]));
-  return '\ufeff' + [['Title', 'Author', 'ISBN13', 'ISBN10', 'Publication year', 'Reading status', 'Series', 'Series number', 'Publisher', 'Cover URL', 'Tags', 'Genres', 'Shelf location', 'Format', 'Condition', 'Purchase price', 'Currency', 'Personal notes', 'Borrower', 'Date lent'], ...backup.books.map(b => [b.title, authors.get(b.authorId), b.isbn13, b.isbn10, b.publicationYear, b.readingStatus, b.seriesName, b.seriesNumber, b.publisher, b.coverUrl, b.tags.join('; '), b.genres.join('; '), b.shelfLocation, b.format, b.condition, b.purchasePrice == null ? '' : (b.purchasePrice / 100).toFixed(2), b.currency, b.personalNotes, b.loanedTo, b.loanedAt?.slice(0, 10)])].map(row => row.map(csvCell).join(',')).join('\r\n');
+  return '\ufeff' + [['Title', 'Author', 'ISBN13', 'ISBN10', 'Publication year', 'Reading status', 'Series', 'Series number', 'Publisher', 'Cover URL', 'Tags', 'Genres', 'Shelf location', 'Format', 'Condition', 'Purchase price', 'Currency', 'Personal notes', 'Borrower', 'Date lent', 'Return deadline'], ...backup.books.map(b => [b.title, authors.get(b.authorId), b.isbn13, b.isbn10, b.publicationYear, b.readingStatus, b.seriesName, b.seriesNumber, b.publisher, b.coverUrl, b.tags.join('; '), b.genres.join('; '), b.shelfLocation, b.format, b.condition, b.purchasePrice == null ? '' : (b.purchasePrice / 100).toFixed(2), b.currency, b.personalNotes, b.loanedTo, b.loanedAt?.slice(0, 10), b.loanDueOn])].map(row => row.map(csvCell).join(',')).join('\r\n');
 }

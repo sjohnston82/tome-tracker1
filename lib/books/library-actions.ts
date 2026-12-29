@@ -1,3 +1,4 @@
+import { syncLoan, touchesLoan } from './loans';
 import { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/db';
 import { retryTransaction } from '@/lib/transaction-retry';
@@ -36,14 +37,16 @@ export async function libraryAction(userId: string, input: z.infer<typeof action
     if (books.some(book => input.books.find(row => row.id === book.id)!.updatedAt !== book.updatedAt.toISOString())) throw new LibraryActionError('A selected book changed elsewhere. Refresh before applying changes.');
     if (input.changes.purchasePrice != null && !input.changes.currency) throw new LibraryActionError('Choose a currency for the price.', 400);
     const changes = libraryPatchData(input.changes);
+    const loansBefore = touchesLoan(changes) ? await tx.loan.findMany({ where: { userId, bookKey: { in: ids } } }) : null;
     const updated = [];
     for (const book of books) {
       if (changes.readingStatus && changes.readingStatus !== book.readingStatus && [changes.readingStatus, book.readingStatus].some(status => ['PAUSED', 'DNF'].includes(status)) && await tx.readingSession.findFirst({ where: { bookId: book.id, finishedAt: null, finishedOn: null } })) throw new LibraryActionError('Use Reading progress to pause, stop or resume a tracked read.');
       if (changes.loanedAt && !('loanedTo' in changes ? changes.loanedTo : book.loanedTo)) throw new LibraryActionError('A loan date requires a borrower.', 400);
       if (('purchasePrice' in changes ? changes.purchasePrice : book.purchasePrice) != null && !('currency' in changes ? changes.currency : book.currency)) throw new LibraryActionError('A recorded price requires a currency.', 400);
+      if (touchesLoan(changes)) await syncLoan(tx, book, changes);
       updated.push(await tx.book.update({ where: { id: book.id, userId }, data: { ...changes, updatedAt: new Date(Math.max(Date.now(), book.updatedAt.getTime() + 1)) }, include: { author: true } }));
     }
-    const undo = await recordUndo(tx, userId, 'patch-books', { before: books.map(book => ({ id: book.id, values: Object.fromEntries(Object.keys(changes).map(key => [key, book[key as keyof typeof book]])) })), after: updated.map(book => ({ id: book.id, updatedAt: book.updatedAt.toISOString() })) });
+    const undo = await recordUndo(tx, userId, 'patch-books', { ...(loansBefore ? { loansBefore, loanBookKeys: ids } : {}), before: books.map(book => ({ id: book.id, values: Object.fromEntries(Object.keys(changes).map(key => [key, book[key as keyof typeof book]])) })), after: updated.map(book => ({ id: book.id, updatedAt: book.updatedAt.toISOString() })) });
     return { books: updated, undo };
   }, { isolationLevel: 'Serializable', timeout: 20000 }));
 }
@@ -60,6 +63,7 @@ async function revertAction(tx: Prisma.TransactionClient, userId: string, token:
       const book = await tx.book.findFirst({ where: { id: after.id, userId } });
       if (!book || book.updatedAt.toISOString() !== after.updatedAt) throw new LibraryActionError('A book changed after this action. Undo would overwrite a newer change.');
     }
+    if (payload.loansBefore) { await tx.loan.deleteMany({ where: { userId, bookKey: { in: payload.loanBookKeys } } }); if (payload.loansBefore.length) await tx.loan.createMany({ data: payload.loansBefore }); }
     for (const before of payload.before) {
       const after = payload.after.find((entry: any) => entry.id === before.id);
       await tx.book.update({ where: { id: before.id, userId }, data: { ...before.values, updatedAt: new Date(Math.max(Date.now(), new Date(after.updatedAt).getTime() + 1)) } });
@@ -74,6 +78,7 @@ async function revertAction(tx: Prisma.TransactionClient, userId: string, token:
     const existingAuthor = await tx.author.findFirst({ where: { userId, OR: [{ id: book.authorId }, { name: author.name }] } });
     const restoredAuthor = existingAuthor ?? await tx.author.create({ data: { ...author, userId } });
     await tx.book.create({ data: { ...book, authorId: restoredAuthor.id, updatedAt: new Date(Math.max(Date.now(), new Date(book.updatedAt).getTime() + 1)) } });
+    await tx.loan.updateMany({ where: { userId, bookKey: book.id, bookId: null }, data: { bookId: book.id } });
     await tx.journalEntry.updateMany({ where: { userId, bookKey: book.id, bookId: null }, data: { bookId: book.id } });
     if (contents.length) await tx.bookContent.createMany({ data: contents });
     for (const { logs, ...session } of readingSessions) { await tx.readingSession.create({ data: session }); await tx.readingReflection.updateMany({ where: { userId, readKey: session.id, sessionId: null }, data: { sessionId: session.id } }); await tx.journalEntry.updateMany({ where: { userId, sessionKey: session.id, sessionId: null }, data: { sessionId: session.id } }); if (logs.length) await tx.readingLog.createMany({ data: logs }); }

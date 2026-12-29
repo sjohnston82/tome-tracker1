@@ -75,6 +75,7 @@ export default function LibraryPage() {
             { label: 'Reading activity', href: '/activity' },
             { label: 'Reading journal', href: '/journal' },
             { label: 'Inventory audit', href: '/library/inventory' },
+            { label: 'Loans & returns', href: '/library/loans' },
             { label: 'Explore series', href: '/series' },
             { label: 'Review metadata', href: '/library/review' },
             { label: 'Edit multiple books', onSelect: () => setBulk(true) },
