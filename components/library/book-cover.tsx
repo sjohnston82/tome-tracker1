@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { OFFLINE_COVERS, coverCacheKey } from '@/lib/offline/covers'
 import { coverImageUrl, isBlankCover } from '@/lib/books/cover-image'
 
-export function BookCover({ url, title, thumbnail = false, retry = false, shelf = false }: { url: string | null; title: string; thumbnail?: boolean; retry?: boolean; shelf?: boolean }) {
+export function BookCover({ url, title, thumbnail = false, retry = false, shelf = false, hideUnavailable = false }: { url: string | null; title: string; thumbnail?: boolean; retry?: boolean; shelf?: boolean; hideUnavailable?: boolean }) {
   const [attempt, setAttempt] = useState(0)
   const [failed, setFailed] = useState('')
   const [original, setOriginal] = useState('')
@@ -33,6 +33,7 @@ export function BookCover({ url, title, thumbnail = false, retry = false, shelf 
       else setLoaded(src)
     }
   }, [src])
+  if (hideUnavailable && (!src || unavailable)) return null
   const dimensions = shelf ? 'w-full aspect-[2/3]' : thumbnail ? 'w-10 h-14' : 'w-32 h-48'
   return <div className={`shrink-0 ${shelf ? 'w-full' : thumbnail ? 'w-10' : 'w-32'}`}>
     {src && !unavailable ? <div className={`relative ${dimensions}`} aria-busy={loading}>
