@@ -53,6 +53,7 @@ export const POST = withAuth(async (request: NextRequest, session) => {
       headers = parsed.headers;
     }
 
+    if (format === 'audible' || detectFormat(headers) === 'audible') return errorResponse('AUDIBLE_IMPORT', 'Choose the Audible tab and confirm its audiobook preview before importing this file.', 400);
     if (format === 'goodreads' || detectFormat(headers) === 'goodreads') return errorResponse('GOODREADS_IMPORT', 'Choose the Goodreads tab and confirm its ownership preview before importing this file.', 400);
     const result = await executeImport(
       session.userId,

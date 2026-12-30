@@ -1,0 +1,2 @@
+export const normalizedHeader = (value: string) => value.replace(/^\uFEFF/, '').trim().toLowerCase().replace(/[_-]/g, ' ').replace(/\s+/g, ' ')
+export function isAudibleHeaders(headers: string[]) { const fields = headers.map(normalizedHeader); const narrator = fields.includes('narrators') || fields.includes('narrator'); return (narrator && (fields.includes('length') || fields.includes('duration'))) || (fields.includes('asin') && (narrator || fields.includes('length') || fields.includes('from plus catalog'))) }

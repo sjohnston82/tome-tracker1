@@ -29,6 +29,7 @@ export const POST = withAuth(async (request: NextRequest) => {
       preview = await createPreview(file);
     }
 
+    if (preview.format === 'audible') return errorResponse('AUDIBLE_IMPORT', 'Choose the Audible tab to import audiobooks into Other reading without adding owned physical books.', 400);
     if (preview.format === "goodreads") {
       return errorResponse('GOODREADS_IMPORT', 'Choose the Goodreads tab to import this file with reading statuses, wishlist choices and an ownership preview.', 400);
     }

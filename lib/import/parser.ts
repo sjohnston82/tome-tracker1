@@ -1,3 +1,4 @@
+import { isAudibleHeaders } from './audible/headers';
 import Papa from "papaparse";
 import { ImportMapping, ImportPreview, ImportRow } from "./types";
 
@@ -11,7 +12,8 @@ const COLUMN_MAPPINGS = {
   publicationYear: ["year", "publication year", "year published", "original publication year"],
 };
 
-export function detectFormat(headers: string[]): "goodreads" | "storygraph" | "csv" {
+export function detectFormat(headers: string[]): "goodreads" | "storygraph" | "audible" | "csv" {
+  if (isAudibleHeaders(headers)) return 'audible';
   const headerSet = new Set(headers.map((header) => header.trim().toLowerCase()));
 
   if (headerSet.has("book id") && (headerSet.has("bookshelves") || headerSet.has("exclusive shelf"))) {

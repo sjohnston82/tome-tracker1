@@ -19,7 +19,7 @@ export interface ImportMapping {
 }
 
 export interface ImportPreview {
-  format: "csv" | "goodreads" | "storygraph";
+  format: "csv" | "goodreads" | "storygraph" | "audible";
   totalRows: number;
   columns: string[];
   suggestedMapping: ImportMapping;
